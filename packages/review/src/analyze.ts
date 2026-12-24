@@ -23,7 +23,8 @@ import {
 import { estimateReview, needsConfirmation } from './size.ts';
 import { checkFindings } from './check-findings.ts';
 import { findRelatedFiles, showRelated } from './related-files.ts';
-import { applyVerdicts, groupFindings } from './verify.ts';
+import { applyVerdicts, findDisprovedGaps, groupFindings, listGaps } from './verify.ts';
+import { getTexts } from './texts.ts';
 
 export const OWNER_GUIDANCE_FILE = 'REVIEW.md';
 const MAX_GUIDANCE_CHARS = 20_000;
@@ -112,6 +113,12 @@ export async function analyzeChange(options: AnalyzeOptions): Promise<ReviewResu
 		change,
 		language
 	);
+	const gaps = {
+		inPr: answers.flatMap((result) => result.answer.gaps.inPr),
+		inReview: answers.flatMap((result) => result.answer.gaps.inReview)
+	};
+	const listedGaps = listGaps(gaps);
+	const gapsText = escapeTags(JSON.stringify(listedGaps));
 	const checks: SavedAnswer<typeof VerifierAnswer>[] = [];
 	const batches = groupFindings(findings, prepared);
 	for (const batch of batches) {
@@ -119,13 +126,17 @@ export async function analyzeChange(options: AnalyzeOptions): Promise<ReviewResu
 		const listed = escapeTags(JSON.stringify(batch.findings));
 		const shown = `${prText}\n\n${showFiles(batch.files)}${showRelated(batch.files, related).text}`;
 		checks.push(
-			await runStep(steps, `verify:${PROMPT_VERSION}:${hash(listed)}`, VerifierAnswer, () =>
-				ask({
-					...createAsker(verifier),
-					instructions: VERIFIER_PROMPT,
-					question: `${getVerifyTask(LANGUAGE_NAMES[language])}\n\n${wrapPrContent(shown)}\n<findings>${listed}</findings>`,
-					schema: VerifierAnswer
-				})
+			await runStep(
+				steps,
+				`verify:${PROMPT_VERSION}:${hash(listed + gapsText)}`,
+				VerifierAnswer,
+				() =>
+					ask({
+						...createAsker(verifier),
+						instructions: VERIFIER_PROMPT,
+						question: `${getVerifyTask(LANGUAGE_NAMES[language])}\n\n${wrapPrContent(shown)}\n<findings>${listed}</findings>\n<gaps>${gapsText}</gaps>`,
+						schema: VerifierAnswer
+					})
 			)
 		);
 	}
@@ -134,6 +145,11 @@ export async function analyzeChange(options: AnalyzeOptions): Promise<ReviewResu
 		checks.flatMap((check) => check.answer.findings),
 		language
 	);
+	const disproved = findDisprovedGaps(
+		listedGaps,
+		checks.map((check) => check.answer)
+	);
+	const isOpen = (gap: string) => !disproved.includes(gap);
 
 	onProgress({ step: 'map', done: 0, total: 1 });
 	const groupAnswers = results.map((result) => result.answer);
@@ -169,7 +185,15 @@ export async function analyzeChange(options: AnalyzeOptions): Promise<ReviewResu
 		groups: groupAnswers,
 		overview: overview.answer,
 		files,
-		verified: { ...verified, dropped: [...dropped, ...verified.dropped] },
+		verified: {
+			...verified,
+			dropped: [
+				...dropped,
+				...verified.dropped,
+				...disproved.map((title) => ({ title, reason: getTexts(language).disprovedGap }))
+			]
+		},
+		gaps: { inPr: gaps.inPr.filter(isOpen), inReview: gaps.inReview.filter(isOpen) },
 		map,
 		relatedPaths: [...new Set(groups.flatMap((group) => group.related.paths))],
 		isSearchPartial: related.uses.isPartial,

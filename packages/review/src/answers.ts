@@ -59,7 +59,8 @@ export const VerifierAnswer = z.object({
 			severity: risk,
 			reason: requiredText
 		})
-	)
+	),
+	disprovedGaps: z.array(text)
 });
 
 export type VerifierAnswer = z.infer<typeof VerifierAnswer>;

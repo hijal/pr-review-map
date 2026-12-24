@@ -125,7 +125,7 @@ describe('analyzeChange', () => {
 		const { result } = analyze([
 			say({ ...groupAnswer, findings: [finding] }),
 			say(overviewAnswer),
-			say({ findings: [judge('confirmed')] }),
+			say({ findings: [judge('confirmed')], disprovedGaps: [] }),
 			say(mapAnswer)
 		]);
 		expect(await result).toMatchObject({
@@ -157,7 +157,7 @@ describe('analyzeChange', () => {
 		const { result } = analyze([
 			say({ ...groupAnswer, findings }),
 			say({ ...overviewAnswer, findings: [{ ...finding, title: 'Same again' }] }),
-			say({ findings: [judge('confirmed')] }),
+			say({ findings: [judge('confirmed')], disprovedGaps: [] }),
 			say(mapAnswer)
 		]);
 		expect((await result).findings.map((item) => item.title)).toEqual(['Runs any input']);
@@ -263,7 +263,10 @@ describe('analyzeChange', () => {
 		const planted = { ...finding, title: 'Planted', evidence: "import { run } from './run.ts';" };
 		const unsure = { ...finding, title: 'Unsure', evidence: 'run(input)' };
 		const verifier = createFakeModel([
-			say({ findings: [judge('confirmed'), judge('dropped', 'F2'), judge('uncertain', 'F3')] })
+			say({
+				findings: [judge('confirmed'), judge('dropped', 'F2'), judge('uncertain', 'F3')],
+				disprovedGaps: []
+			})
 		]);
 		const { result, sent } = analyze(
 			[
@@ -311,5 +314,22 @@ describe('analyzeChange', () => {
 		expect((await result).gaps.inReview[0]).toContain('src/caller.ts');
 		expect(searched).toEqual([['save']]);
 		expect(sent[0][0].text).toContain('    1| save(text, name);');
+	});
+
+	it('leaves out a gap that repeats a dropped finding', async () => {
+		const gaps = { inPr: ['Any input runs', 'No tests'], inReview: [] };
+		const review = async (verdict: 'confirmed' | 'dropped') => {
+			const { result } = analyze([
+				say({ ...groupAnswer, findings: [finding], gaps }),
+				say(overviewAnswer),
+				say({ findings: [judge(verdict)], disprovedGaps: ['G1', 'G9'] }),
+				say(mapAnswer)
+			]);
+			return result;
+		};
+		const dropped = await review('dropped');
+		expect(dropped.gaps.inPr).toEqual(['No tests']);
+		expect(dropped.dropped.map((item) => item.title)).toEqual(['Runs any input', 'Any input runs']);
+		expect((await review('confirmed')).gaps.inPr).toEqual(gaps.inPr);
 	});
 });

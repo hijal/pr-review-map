@@ -6,7 +6,7 @@ export { getMapTask, getVerifyTask, GROUP_TASK, OVERVIEW_TASK } from './tasks.ts
 export { VERIFIER_PROMPT } from './verifier.ts';
 
 // Raise this with every change to a prompt, so that old and new reviews can be told apart
-export const PROMPT_VERSION = '2';
+export const PROMPT_VERSION = '3';
 
 export const LANGUAGE_NAMES: Record<string, string> = { en: 'English', bn: 'Bangla (বাংলা)' };
 
