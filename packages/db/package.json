@@ -1,0 +1,25 @@
+{
+	"name": "@pr-review-map/db",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"check": "tsc --noEmit",
+		"test": "vitest run",
+		"generate": "drizzle-kit generate",
+		"migrate": "node --env-file-if-exists=../../.env src/migrate.ts"
+	},
+	"dependencies": {
+		"@pr-review-map/core": "workspace:*",
+		"better-sqlite3": "^13.2.0",
+		"drizzle-orm": "^0.45.4"
+	},
+	"devDependencies": {
+		"@types/better-sqlite3": "^9.6.0",
+		"@types/node": "^26",
+		"drizzle-kit": "^0.31.11",
+		"typescript": "^6.0.3",
+		"vitest": "^5.1.0"
+	}
+}

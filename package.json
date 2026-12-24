@@ -5,8 +5,9 @@
 	"author": "hijal <imhijal@gmail.com>",
 	"type": "module",
 	"scripts": {
-		"dev": "pnpm --filter web dev",
-		"start": "pnpm --filter web start",
+		"dev": "pnpm migrate && pnpm --filter web dev",
+		"start": "pnpm migrate && pnpm --filter web start",
+		"migrate": "pnpm --filter @pr-review-map/db migrate",
 		"build": "pnpm -r build",
 		"check": "pnpm typecheck && pnpm lint && pnpm test && pnpm build",
 		"typecheck": "pnpm -r check",

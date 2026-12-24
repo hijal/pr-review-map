@@ -3,6 +3,8 @@
 @theme {
 	--color-surface: #ffffff;
 	--color-ink: #111111;
+	--color-muted: #595959;
+	--color-line: #d4d4d4;
 	--color-accent: #c8102e;
 }
 

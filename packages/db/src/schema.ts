@@ -1,0 +1,29 @@
+import type { ReviewResult } from '@pr-review-map/core';
+import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+
+export const reviews = sqliteTable(
+	'reviews',
+	{
+		id: text().primaryKey(),
+		repo: text().notNull(),
+		number: integer(),
+		title: text().notNull(),
+		base: text().notNull(),
+		head: text().notNull(),
+		source: text({ enum: ['app', 'skill', 'example'] }).notNull(),
+		status: text({ enum: ['waiting', 'running', 'ready', 'failed'] }).notNull(),
+		step: text(),
+		result: text({ mode: 'json' }).$type<ReviewResult>(),
+		language: text().notNull(),
+		promptVersion: text('prompt_version').notNull(),
+		provider: text(),
+		model: text(),
+		requests: integer().notNull().default(0),
+		tokens: integer().notNull().default(0),
+		cost: real().notNull().default(0),
+		error: text(),
+		createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+		updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
+	},
+	(table) => [index('reviews_created_at').on(table.createdAt)]
+);

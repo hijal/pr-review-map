@@ -2,11 +2,15 @@
 
 Paste a GitHub pull request link and get an interactive review: a verdict, a map of the files, a spoken tour and findings with evidence. It runs on your own computer, and you make the final decision.
 
-This is work in progress. So far there is only an empty page.
+This is work in progress. So far you can import a `review.json` file, search your reviews and delete them. There is one to try in `examples/`.
 
 ## Setup
 
-You need Node 26 and pnpm 12.
+You need Node 26 and pnpm 12. SQLite is compiled during the install, so you also need build tools:
+
+- Ubuntu: `sudo apt install build-essential python3`
+- macOS: `xcode-select --install`
+- Windows: Visual Studio Build Tools with the C++ workload
 
 ```sh
 pnpm install
@@ -16,3 +20,5 @@ pnpm dev
 Then open http://127.0.0.1:5180.
 
 `pnpm check` runs types, lint, tests and the build. `pnpm start` runs the built app.
+
+Reviews are kept in `.pr-review-map` in your home folder. To use another folder, copy `.env.example` to `.env` and set `DATA_DIR`.
