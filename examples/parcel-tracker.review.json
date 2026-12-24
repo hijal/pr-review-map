@@ -305,6 +305,10 @@
 		{
 			"title": "Any driver can upload to any delivery",
 			"reason": "src/routes/deliveries.ts:49 compares the delivery's driver with the signed-in driver and answers 403."
+		},
+		{
+			"title": "A file name with </script> can break the parcel page",
+			"reason": "The change only returns JSON, and no page shows the file name."
 		}
 	],
 	"security": {

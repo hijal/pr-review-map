@@ -3,7 +3,19 @@ import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'vitest/config';
 import adapter from '@sveltejs/adapter-node';
 import { sveltekit } from '@sveltejs/kit/vite';
+import staticAdapter from '@sveltejs/adapter-static';
 import { APP_HOST, APP_ORIGIN, APP_PORT } from './src/lib/server/address.ts';
+
+const isDemo = process.env.DEMO === '1';
+
+// The demo has its own routes, so no API, settings or database code can end up in it
+const target = isDemo
+	? {
+			adapter: staticAdapter({ pages: 'build-demo' }),
+			outDir: '.svelte-kit/demo',
+			files: { routes: 'src/demo/routes', hooks: { server: 'src/demo/hooks.server' } }
+		}
+	: { adapter: adapter(), paths: { origin: APP_ORIGIN } };
 
 export default defineConfig({
 	envDir: '../..',
@@ -17,8 +29,7 @@ export default defineConfig({
 				runes: ({ filename }) =>
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
-			adapter: adapter(),
-			paths: { origin: APP_ORIGIN },
+			...target,
 			csp: {
 				directives: {
 					'default-src': ['self'],

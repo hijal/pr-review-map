@@ -282,5 +282,8 @@
 	"step_analyze": "Reading the changes",
 	"step_verify": "Checking the findings a second time",
 	"step_map": "Making the map and tour",
-	"step_part": "(part {part} of {total})"
+	"step_part": "(part {part} of {total})",
+	"demo_source": "Source on GitHub",
+	"demo_intro": "Paste a GitHub pull request link and get an interactive review: a verdict, a map of the files, a spoken tour and findings with evidence.",
+	"demo_notice": "This is a read-only demo. The review is about an invented project, and nothing you do here is saved."
 }
