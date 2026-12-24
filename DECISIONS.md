@@ -107,3 +107,11 @@ The worker is a separate process, so the server looks for changes every second a
 ## A person scores the model comparison
 
 A finding near a known problem may still describe something else, so the line number only suggests a match and a person confirms it. Every run also gets one wrong finding on purpose, added after the reviewer's last answer, to see if the real verifier drops it. The models never see the list of known problems.
+
+## The demo has its own routes
+
+The demo is built from a separate small set of routes, so the API, settings and database code can't end up in it. It uses the same review components, without the parts that save. Filters live in the address, which isn't known during the build, so the page shows the verdict first and the rest once it has loaded.
+
+## Only an invented project in the demo
+
+The demo review is about a made-up project, so it contains nobody else's code and needs no attribution.
