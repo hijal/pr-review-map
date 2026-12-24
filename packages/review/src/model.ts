@@ -1,0 +1,32 @@
+export type ToolCall = { id: string; name: string; args: unknown };
+
+export type ModelReply = { text: string; toolCalls: ToolCall[] };
+
+export type ChatInput =
+	{ type: 'text'; text: string } | { type: 'tool-result'; call: ToolCall; text: string };
+
+export type Tool = { name: string; description: string; parameters: Record<string, unknown> };
+
+export type ChatOptions = {
+	instructions: string;
+	schema: Record<string, unknown>;
+	tools: Tool[];
+};
+
+export type Chat = {
+	send: (input: ChatInput[], options: { allowTools: boolean }) => Promise<ModelReply>;
+};
+
+export type ReviewModel = {
+	provider: string;
+	model: string;
+	startChat: (options: ChatOptions) => Chat;
+};
+
+export type Usage = { tokens: number; cost: number };
+
+export type Meter = {
+	// Throws when one of my limits is reached
+	beforeRequest: () => void;
+	afterRequest: (usage: Usage) => void;
+};

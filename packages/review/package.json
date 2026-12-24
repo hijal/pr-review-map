@@ -1,0 +1,22 @@
+{
+	"name": "@pr-review-map/review",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"exports": "./src/index.ts",
+	"scripts": {
+		"check": "tsc --noEmit",
+		"test": "vitest run",
+		"lint": "eslint ."
+	},
+	"dependencies": {
+		"@pr-review-map/collect": "workspace:*",
+		"@pr-review-map/core": "workspace:*",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@types/node": "^26",
+		"typescript": "^6.0.3",
+		"vitest": "^5.1.0"
+	}
+}
