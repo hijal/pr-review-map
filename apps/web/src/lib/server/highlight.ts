@@ -7,9 +7,11 @@ import {
 } from 'shiki';
 import type { CodeColor, CodeToken, FindingCode, ReviewCode } from '#lib/code-tokens.ts';
 
-// Imported reviews can hold a lot of code, and the rest is still shown without colours
-const MAX_CHARS = 50_000;
-const MAX_LINE_CHARS = 1_000;
+// Some code is slow to read, also on purpose, and the page waits for it. The rest is shown without colours
+const MAX_TOTAL_MS = 2_000;
+const MAX_CODE_CHARS = 3_000;
+const MAX_LINE_CHARS = 300;
+const MAX_LINE_MS = 100;
 
 const SCOPES: Record<CodeColor, string[]> = {
 	comment: ['comment', 'punctuation.definition.comment'],
@@ -28,13 +30,12 @@ for (const color of Object.keys(SCOPES) as CodeColor[]) {
 }
 
 export async function highlightFindings(findings: ReviewResult['findings']): Promise<ReviewCode> {
-	let charsLeft = MAX_CHARS;
+	const endsAt = Date.now() + MAX_TOTAL_MS;
 	const highlight = async (code: string, path: string) => {
 		const lang = findLanguage(path);
-		if (!lang || code.length > charsLeft) {
+		if (!lang || code.length > MAX_CODE_CHARS || Date.now() > endsAt) {
 			return undefined;
 		}
-		charsLeft -= code.length;
 		return readTokens(code, lang);
 	};
 
@@ -54,7 +55,8 @@ async function readTokens(code: string, lang: BundledLanguage) {
 	const { tokens } = await codeToTokens(code, {
 		lang,
 		theme,
-		tokenizeMaxLineLength: MAX_LINE_CHARS
+		tokenizeMaxLineLength: MAX_LINE_CHARS,
+		tokenizeTimeLimit: MAX_LINE_MS
 	});
 	return tokens.flatMap((line, index): CodeToken[] => [
 		...(index > 0 ? [{ text: '\n' }] : []),

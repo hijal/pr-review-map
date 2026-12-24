@@ -1,5 +1,14 @@
 @import 'tailwindcss';
-@import '@fontsource-variable/noto-sans-bengali';
+
+/* Only the package's Bangla file, because other letters use the system font */
+@font-face {
+	font-family: 'Noto Sans Bengali Variable';
+	font-display: swap;
+	font-weight: 100 900;
+	src: url('@fontsource-variable/noto-sans-bengali/files/noto-sans-bengali-bengali-wght-normal.woff2')
+		format('woff2-variations');
+	unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+200C-200D, U+20B9, U+25CC;
+}
 
 @theme {
 	--color-surface: #ffffff;
@@ -11,7 +20,6 @@
 	--color-code-keyword: #1d4ed8;
 	--color-code-string: #166534;
 	--color-code-constant: #7e22ce;
-	/* After the system font, so only Bangla letters use it */
 	--font-sans: ui-sans-serif, system-ui, 'Noto Sans Bengali Variable', sans-serif;
 }
 

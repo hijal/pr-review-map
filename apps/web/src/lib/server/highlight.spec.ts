@@ -29,5 +29,5 @@ it('marks the parts of the code and keeps its text', async () => {
 
 it('leaves out unknown languages and very long code', async () => {
 	expect(await getEvidence({ path: 'notes.unknown' })).toBeUndefined();
-	expect(await getEvidence({ evidence: 'a'.repeat(50_001) })).toBeUndefined();
+	expect(await getEvidence({ evidence: 'a'.repeat(3_001) })).toBeUndefined();
 });

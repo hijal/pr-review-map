@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import {
 	addOutdatedReview,
 	addStoppedReview,
@@ -125,14 +126,17 @@ test('a review needs a key', async ({ page }) => {
 	await checkPage(page);
 });
 
+const countLoadedFonts = (page: Page) =>
+	page.evaluate(() => [...document.fonts].filter((font) => font.status === 'loaded').length);
+
 test('the language can be changed', async ({ page }) => {
+	await page.goto('/');
+	expect(await countLoadedFonts(page)).toBe(0);
 	await page.goto('/settings');
 	await page.getByLabel('Language of the app and new reviews').selectOption('bn');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('সেটিংস');
 	await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
-	expect(
-		await page.evaluate(() => document.fonts.check('16px "Noto Sans Bengali Variable"', 'সেটিংস'))
-	).toBe(true);
+	await expect.poll(() => countLoadedFonts(page)).toBe(1);
 	await checkPage(page);
 });
 

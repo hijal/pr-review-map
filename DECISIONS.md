@@ -122,7 +122,7 @@ The demo review is about a made-up project, so it contains nobody else's code an
 
 ## Code colours without HTML from the highlighter
 
-Shiki runs on the server and only says which part of the code is a keyword, a string and so on. The page prints those parts as plain text with its own classes, so it needs no `{@html}` and no inline styles. Very long code is shown without colours.
+Shiki runs on the server and only says which part of the code is a keyword, a string and so on. The page prints those parts as plain text with its own classes, so it needs no `{@html}` and no inline styles. Code that is very long or slow to read is shown without colours, so a hostile review can't hold up the page.
 
 ## The Bangla font comes with the app
 
