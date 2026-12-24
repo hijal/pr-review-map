@@ -103,3 +103,7 @@ A finished review is opened again when the commits, `REVIEW.md`, language, promp
 ## Progress is read from the database
 
 The worker is a separate process, so the server looks for changes every second and sends them as server-sent events. If the connection drops, the page checks every three seconds.
+
+## A person scores the model comparison
+
+A finding near a known problem may still describe something else, so the line number only suggests a match and a person confirms it. Every run also gets one wrong finding on purpose, added after the reviewer's last answer, to see if the real verifier drops it. The models never see the list of known problems.
