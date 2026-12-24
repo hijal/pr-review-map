@@ -4,7 +4,7 @@
 	import { page } from '$app/state';
 	import Panel from '#lib/components/Panel.svelte';
 	import NodeDetails from '#lib/components/review/NodeDetails.svelte';
-	import { linePath } from '#lib/map-lines.ts';
+	import { isLongLine, linePath } from '#lib/map-lines.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { riskLabels } from '#lib/review-labels.ts';
 	import { getTourStep, setReviewParams } from '#lib/url-params.ts';
@@ -45,12 +45,15 @@
 		const observer = new ResizeObserver(() => {
 			const canvasRect = canvas.getBoundingClientRect();
 			const rects = boxes.map((box) => box.getBoundingClientRect());
+			let longLane = 0;
 			paths = review.edges.map((edge) => {
 				const from = indexes.get(edge.from);
 				const to = indexes.get(edge.to);
-				return from === undefined || to === undefined
-					? ''
-					: linePath(rects[from], rects[to], canvasRect);
+				if (from === undefined || to === undefined) {
+					return '';
+				}
+				const laneOffset = isLongLine(rects[from], rects[to]) ? Math.min(longLane++, 5) * 6 : 0;
+				return linePath(rects[from], rects[to], canvasRect, laneOffset);
 			});
 		});
 		observer.observe(canvas);
@@ -71,12 +74,12 @@
 <Panel title={m.map_title()}>
 	<p class="mb-4 text-sm text-muted">{m.map_help()}</p>
 
-	<div class="overflow-x-auto rounded-md border border-line-subtle bg-subtle/50 p-4">
+	<div class="overflow-x-auto rounded-md border border-line-subtle bg-subtle/50 p-3">
 		<div
 			bind:this={canvas}
 			class={[
 				'relative w-full md:w-fit md:min-w-full',
-				review.edges.length > 0 ? 'md:pb-6' : 'md:pb-1'
+				review.edges.length > 3 ? 'md:pb-12' : review.edges.length > 0 ? 'md:pb-6' : 'md:pb-1'
 			]}
 		>
 			<svg aria-hidden="true" class="absolute inset-0 hidden size-full md:block">
@@ -98,28 +101,44 @@
 						</marker>
 					{/each}
 				</defs>
-				{#each paths as path, index (index)}
-					{const edge = $derived(review.edges[index])}
-					{const active = $derived(selected?.id === edge.from || selected?.id === edge.to)}
-					<path
-						d={path}
-						class={['fill-none stroke-[1.5]', active ? 'stroke-accent' : 'stroke-muted']}
-						stroke-dasharray={edge.kind === 'test' ? '4 4' : undefined}
-						marker-end="url(#arrow-{active ? 'accent' : 'muted'})"
-					/>
+				{#each [false, true] as isActivePass (isActivePass)}
+					{#each paths as path, index (index)}
+						{const edge = $derived(review.edges[index])}
+						{const active = $derived(selected?.id === edge.from || selected?.id === edge.to)}
+						{#if active === isActivePass}
+							<path
+								d={path}
+								stroke-linecap="round"
+								stroke-linejoin="round"
+								class={[
+									'fill-none stroke-[1.5]',
+									active
+										? 'stroke-accent'
+										: selected
+											? 'stroke-muted opacity-35'
+											: 'stroke-muted opacity-75'
+								]}
+								stroke-dasharray={edge.kind === 'test' ? '4 4' : undefined}
+								marker-end="url(#arrow-{active ? 'accent' : 'muted'})"
+							/>
+						{/if}
+					{/each}
 				{/each}
 			</svg>
 
 			<div
-				class="grid gap-6 md:auto-cols-[minmax(9rem,1fr)] md:grid-flow-col md:grid-rows-[auto_1fr] md:gap-x-14 md:gap-y-0"
+				class="grid gap-6 md:auto-cols-[minmax(6.5rem,1fr)] md:grid-flow-col md:grid-rows-[auto_1fr] md:gap-x-14 md:gap-y-0"
 			>
 				{#each review.layers as layer (layer.id)}
 					<div class="md:row-span-2 md:grid md:grid-rows-subgrid">
-						<h3
-							class="mb-3 flex items-end border-b border-line pb-2 text-xs font-semibold wrap-anywhere text-muted"
-						>
-							{layer.label}
-						</h3>
+						<div class="mb-3 flex items-end border-b border-line pb-2">
+							<h3
+								title={layer.label}
+								class="line-clamp-2 text-xs font-semibold wrap-anywhere text-muted"
+							>
+								{layer.label}
+							</h3>
+						</div>
 						<ul class="relative space-y-3">
 							{#each review.nodes.filter((node) => node.layer === layer.id) as node (node.id)}
 								{const risk = $derived(nodeRisk(node.files))}
@@ -130,19 +149,24 @@
 										aria-controls={node.id === selected?.id ? detailsId : undefined}
 										onclick={() => select(node.id)}
 										class={[
-											'min-h-11 w-full cursor-pointer rounded-md border bg-surface p-3 text-left shadow-2xs transition-colors motion-reduce:transition-none',
+											'min-h-11 w-full cursor-pointer rounded-md border bg-surface p-2.5 text-left shadow-2xs transition-colors motion-reduce:transition-none',
 											highlighted.includes(node.id)
 												? 'border-accent ring-2 ring-accent/25'
 												: 'border-line hover:border-line-strong hover:bg-subtle'
 										]}
 									>
-										<span class="block text-sm font-semibold wrap-anywhere text-ink">
+										<span
+											class={[
+												'block leading-snug font-semibold wrap-anywhere text-ink',
+												review.layers.length >= 5 ? 'text-xs' : 'text-sm'
+											]}
+										>
 											{node.label}
 										</span>
 										{#if risk}
 											<span
 												class={[
-													'mt-1.5 inline-block rounded-full border px-2 py-0.5 text-xs font-medium',
+													'mt-1.5 inline-block rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
 													risk === 'high'
 														? 'border-accent-line bg-accent-bg text-accent'
 														: risk === 'medium'
