@@ -19,10 +19,9 @@
 	>
 		<a
 			href={resolve('/')}
-			class="flex min-h-11 items-center gap-2 text-sm font-semibold tracking-tight text-ink hover:text-link"
+			class="flex size-11 items-center justify-center rounded-md transition-opacity hover:opacity-85 motion-reduce:transition-none"
 		>
-			<img src={favicon} alt="" class="size-6 shrink-0" />
-			<span>{m.app_name()}</span>
+			<img src={favicon} alt={m.app_name()} class="size-7 shrink-0" />
 		</a>
 		<a
 			href="https://github.com/hijal/pr-review-map"

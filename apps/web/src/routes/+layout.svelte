@@ -24,10 +24,9 @@
 	<div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-6 px-4">
 		<a
 			href={resolve('/')}
-			class="flex min-h-11 items-center gap-2 text-sm font-semibold tracking-tight text-ink hover:text-link"
+			class="flex size-11 items-center justify-center rounded-md transition-opacity hover:opacity-85 motion-reduce:transition-none"
 		>
-			<img src={favicon} alt="" class="size-6 shrink-0" />
-			<span>{m.app_name()}</span>
+			<img src={favicon} alt={m.app_name()} class="size-7 shrink-0" />
 		</a>
 		<nav aria-label={m.nav_label()} class="-mb-px flex flex-wrap gap-1">
 			{#each links as link (link.href)}
