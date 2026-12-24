@@ -48,4 +48,8 @@ describe('hideSecrets', () => {
 			'after'
 		]);
 	});
+
+	it('keeps empty lines after a value', () => {
+		expect(hideSecrets('API_KEY=abc12345\n\nnext')).toBe('API_KEY=[hidden]\n\nnext');
+	});
 });
