@@ -68,7 +68,8 @@
 		return problemNotices[problem ?? 'unexpected'];
 	});
 
-	const unfinished = $derived(status === 'waiting' || status === 'running' || retryAt !== null);
+	const active = $derived(status === 'waiting' || status === 'running');
+	const unfinished = $derived(active || retryAt !== null);
 
 	$effect(() => {
 		if (!unfinished) {
@@ -91,7 +92,7 @@
 		};
 	});
 
-	const canResume = $derived(!unfinished && provider !== null && problem !== 'new-commit');
+	const canResume = $derived(!active && provider !== null && problem !== 'new-commit');
 	let resumeFailed = $state(false);
 
 	async function resume() {
