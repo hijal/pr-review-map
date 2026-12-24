@@ -5,31 +5,52 @@ import {
 	NoAccessError,
 	parsePrLink
 } from '@pr-review-map/collect';
-import { NewReview, type NewReviewFailure } from '@pr-review-map/core';
-import { addReview } from '@pr-review-map/db';
+import { canReviewPrivate, NewReview, type NewReviewFailure } from '@pr-review-map/core';
+import { addReview, getSettings } from '@pr-review-map/db';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { getDatabase } from '#lib/server/database.ts';
 import { HTTP_STATUS } from '#lib/server/http-status.ts';
 import type { RequestHandler } from './$types';
+import { isAiReady } from '#lib/server/ai.ts';
 
 const fail = (failure: NewReviewFailure, status: number) => Response.json(failure, { status });
 
 export const POST: RequestHandler = async ({ request }) => {
+	if (request.headers.get('content-type') !== 'application/json') {
+		return new Response('Expected application/json', {
+			status: HTTP_STATUS.UNSUPPORTED_MEDIA_TYPE
+		});
+	}
 	const input = NewReview.safeParse(await request.json());
 	const link = input.success ? parsePrLink(input.data.link) : undefined;
-	if (!link) {
+	if (!input.success || !link) {
 		return fail({ reason: 'bad-link' }, HTTP_STATUS.BAD_REQUEST);
 	}
 
+	const db = getDatabase();
+	const settings = getSettings(db);
+	const { analyzer } = settings;
+	if (!analyzer || !isAiReady(settings)) {
+		return fail({ reason: 'ai-not-set-up' }, HTTP_STATUS.CONFLICT);
+	}
+
 	try {
-		const { title, base, head } = await getPrDetails(link, await findGitHubToken());
-		const id = addReview(getDatabase(), {
+		const { title, base, head, isPrivate } = await getPrDetails(link, await findGitHubToken());
+		if (isPrivate && !canReviewPrivate(analyzer, settings)) {
+			return fail({ reason: 'private-not-allowed' }, HTTP_STATUS.FORBIDDEN);
+		}
+		if (isPrivate && !input.data.sendPrivate) {
+			const { provider } = analyzer;
+			return fail({ reason: 'confirm-private', provider }, HTTP_STATUS.CONFLICT);
+		}
+		const id = addReview(db, {
 			repo: `${link.owner}/${link.repo}`,
 			number: link.number,
 			title,
 			base,
 			head,
-			language: getLocale()
+			language: getLocale(),
+			...analyzer
 		});
 		return Response.json({ id }, { status: HTTP_STATUS.CREATED });
 	} catch (error) {

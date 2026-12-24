@@ -11,7 +11,8 @@
 	const links = [
 		{ href: resolve('/'), label: m.nav_home() },
 		{ href: resolve('/reviews'), label: m.nav_reviews() },
-		{ href: resolve('/import'), label: m.nav_import() }
+		{ href: resolve('/import'), label: m.nav_import() },
+		{ href: resolve('/settings'), label: m.nav_settings() }
 	];
 </script>
 
@@ -20,7 +21,7 @@
 </svelte:head>
 
 <header class="border-b border-line">
-	<nav aria-label={m.nav_label()} class="mx-auto flex max-w-5xl gap-2 px-4">
+	<nav aria-label={m.nav_label()} class="mx-auto flex max-w-5xl flex-wrap gap-x-2 px-4">
 		{#each links as link (link.href)}
 			<a
 				href={link.href}

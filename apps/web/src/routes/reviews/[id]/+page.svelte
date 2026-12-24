@@ -20,9 +20,13 @@
 	<ReviewContent reviewId={params.id} review={data.result} state={data.state} />
 {:else}
 	<ReviewProgress
+		reviewId={params.id}
 		status={data.status}
 		problem={data.error}
 		retryAt={data.retryAt}
+		estimate={data.estimate}
+		provider={data.provider}
+		model={data.model}
 		workerRunning={data.workerRunning}
 	/>
 {/if}

@@ -11,22 +11,30 @@
 	let link = $state('');
 	let starting = $state(false);
 	let problem = $state('');
+	let privateProvider = $state('');
 
-	async function submit(event: SubmitEvent) {
+	function submit(event: SubmitEvent) {
 		event.preventDefault();
+		return start(false);
+	}
+
+	async function start(sendPrivate: boolean) {
+		privateProvider = '';
 		starting = true;
 		problem = '';
 		try {
 			const response = await fetch('/api/reviews', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ link })
+				body: JSON.stringify({ link, sendPrivate })
 			});
 			if (response.ok) {
 				const review = (await response.json()) as { id: string };
 				await goto(resolve('/reviews/[id]', review));
 			} else {
-				problem = describe((await response.json()) as NewReviewFailure);
+				const failure = (await response.json()) as NewReviewFailure;
+				problem = describe(failure);
+				privateProvider = failure.provider ?? '';
 			}
 		} catch {
 			problem = m.start_failed();
@@ -35,7 +43,7 @@
 		}
 	}
 
-	function describe({ reason, resetsAt }: NewReviewFailure) {
+	function describe({ reason, resetsAt, provider }: NewReviewFailure) {
 		if (reason === 'bad-link') {
 			return m.start_bad_link();
 		}
@@ -45,6 +53,15 @@
 		if (reason === 'github-limit' && resetsAt) {
 			const time = new Date(resetsAt).toLocaleTimeString(getLocale(), { timeStyle: 'short' });
 			return m.github_limit_until({ time });
+		}
+		if (reason === 'ai-not-set-up') {
+			return m.start_no_ai_short();
+		}
+		if (reason === 'private-not-allowed') {
+			return m.start_private_blocked();
+		}
+		if (reason === 'confirm-private' && provider) {
+			return m.start_private_confirm({ provider });
 		}
 		return m.start_failed();
 	}
@@ -59,6 +76,7 @@
 			required
 			maxlength="500"
 			bind:value={link}
+			oninput={() => (privateProvider = '')}
 			class="min-h-11 min-w-0 flex-1 basis-60 rounded border border-ink px-3"
 		/>
 		<Button type="submit" disabled={starting}>
@@ -67,5 +85,12 @@
 	</div>
 	{#if problem}
 		<p role="alert" class="mt-3 font-medium wrap-anywhere">{problem}</p>
+	{/if}
+	{#if privateProvider}
+		<div class="mt-3">
+			<Button type="button" disabled={starting} onclick={() => start(true)}>
+				{m.start_private_button()}
+			</Button>
+		</div>
 	{/if}
 </form>

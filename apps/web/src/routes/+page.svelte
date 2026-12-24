@@ -4,6 +4,7 @@
 	import Button from '#lib/components/Button.svelte';
 	import StartReview from '#lib/components/StartReview.svelte';
 	import type { PageProps } from './$types';
+	import { resolve } from '$app/paths';
 
 	let { data }: PageProps = $props();
 </script>
@@ -14,6 +15,12 @@
 
 <h1 class="text-2xl font-bold">{m.app_name()}</h1>
 
+{#if !data.aiReady}
+	<p class="mt-6">
+		{m.start_no_ai()}
+		<a href={resolve('/settings')} class="font-medium underline">{m.start_open_settings()}</a>
+	</p>
+{/if}
 <StartReview />
 <form method="POST" action="?/example" class="mt-6">
 	<Button type="submit">{m.open_example()}</Button>
