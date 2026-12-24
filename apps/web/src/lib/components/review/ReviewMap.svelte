@@ -71,8 +71,14 @@
 <Panel title={m.map_title()}>
 	<p class="mb-4 text-sm text-muted">{m.map_help()}</p>
 
-	<div class="overflow-x-auto rounded-md border border-line-subtle bg-subtle/50 p-3 sm:p-4">
-		<div bind:this={canvas} class="relative w-full md:w-fit md:min-w-full md:pb-5">
+	<div class="overflow-x-auto rounded-md border border-line-subtle bg-subtle/50 p-4">
+		<div
+			bind:this={canvas}
+			class={[
+				'relative w-full md:w-fit md:min-w-full',
+				review.edges.length > 0 ? 'md:pb-6' : 'md:pb-1'
+			]}
+		>
 			<svg aria-hidden="true" class="absolute inset-0 hidden size-full md:block">
 				<defs>
 					{#each ['muted', 'accent'] as color (color)}
@@ -104,11 +110,13 @@
 				{/each}
 			</svg>
 
-			<div class="grid gap-6 md:auto-cols-[minmax(8rem,1fr)] md:grid-flow-col md:gap-x-14">
+			<div
+				class="grid gap-6 md:auto-cols-[minmax(9rem,1fr)] md:grid-flow-col md:grid-rows-[auto_1fr] md:gap-x-14 md:gap-y-0"
+			>
 				{#each review.layers as layer (layer.id)}
-					<div>
+					<div class="md:row-span-2 md:grid md:grid-rows-subgrid">
 						<h3
-							class="mb-3 border-b border-line-subtle pb-1.5 text-xs font-semibold tracking-wider wrap-anywhere text-muted uppercase"
+							class="mb-3 flex items-end border-b border-line pb-2 text-xs font-semibold wrap-anywhere text-muted"
 						>
 							{layer.label}
 						</h3>
@@ -124,8 +132,8 @@
 										class={[
 											'min-h-11 w-full cursor-pointer rounded-md border bg-surface p-3 text-left shadow-2xs transition-colors motion-reduce:transition-none',
 											highlighted.includes(node.id)
-												? 'border-accent bg-accent-bg/35 ring-2 ring-accent/30'
-												: 'border-line hover:border-line-strong hover:bg-subtle/60'
+												? 'border-accent ring-2 ring-accent/25'
+												: 'border-line hover:border-line-strong hover:bg-subtle'
 										]}
 									>
 										<span class="block text-sm font-semibold wrap-anywhere text-ink">
@@ -134,7 +142,7 @@
 										{#if risk}
 											<span
 												class={[
-													'mt-1 inline-block rounded-full border px-2 py-0.5 text-xs font-medium',
+													'mt-1.5 inline-block rounded-full border px-2 py-0.5 text-xs font-medium',
 													risk === 'high'
 														? 'border-accent-line bg-accent-bg text-accent'
 														: risk === 'medium'
