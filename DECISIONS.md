@@ -11,3 +11,7 @@ Inline styles are blocked, so the page can't quietly come to depend on them. Add
 ## TypeScript source in shared packages
 
 `packages/core` exports its `.ts` files directly. Vite and Node can both read them, so there is no build step to keep in sync.
+
+## One schema for every review
+
+`ReviewResult` in `packages/core` checks the shape, the size limits and the links between parts, such as totals, paths and map arrows. Imported files and AI output go through the same checks, so a bad review is refused before it is saved. Checks that need git, such as line numbers and evidence, belong to the collector.
