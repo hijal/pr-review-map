@@ -1,4 +1,4 @@
-import { OPENROUTER } from '@pr-review-map/core';
+import { HTTP_STATUS, OPENROUTER } from '@pr-review-map/core';
 import { z } from 'zod';
 import { sendJson, type HttpAnswer } from './http.ts';
 import { busyError, ModelError } from './model-error.ts';
@@ -69,7 +69,7 @@ export function createOpenAiCompatibleModel(
 
 					// OpenRouter can report an error inside an answer with status 200
 					const failure = errorShape.safeParse(answer.body);
-					if (answer.status !== 200 || failure.success) {
+					if (answer.status !== HTTP_STATUS.OK || failure.success) {
 						throw toError(provider, answer, failure.data?.error);
 					}
 
@@ -125,7 +125,8 @@ function toError(
 	error?: ProviderError
 ) {
 	const code = Number(error?.code);
-	const status = httpStatus === 200 && code >= 400 ? code : httpStatus;
+	const status =
+		httpStatus === HTTP_STATUS.OK && code >= HTTP_STATUS.BAD_REQUEST ? code : httpStatus;
 	const source = error?.metadata?.limit_source;
 	const type = error?.type ?? '';
 	const message = `${provider} answered ${status} (${source ?? (type || 'no details')})`;
@@ -139,23 +140,27 @@ function toError(
 	if (source === 'openrouter_in_flight_budget') {
 		return busyError(message, waitMs);
 	}
-	if (status === 429) {
+	if (status === HTTP_STATUS.TOO_MANY_REQUESTS) {
 		return toLimitError(message, headers, source, waitMs);
 	}
 	if (error?.metadata?.resets_at) {
 		const retryAt = new Date(error.metadata.resets_at);
 		return new ModelError('limit-reached', message, { retryAt, isReset: true });
 	}
-	if (status === 402 || source?.startsWith('openrouter_')) {
+	if (status === HTTP_STATUS.PAYMENT_REQUIRED || source?.startsWith('openrouter_')) {
 		return new ModelError('no-credit', message);
 	}
-	if (status === 401) {
+	if (status === HTTP_STATUS.UNAUTHORIZED) {
 		return new ModelError('bad-key', message);
 	}
-	if (status === 404) {
+	if (status === HTTP_STATUS.NOT_FOUND) {
 		return new ModelError('model-unavailable', message);
 	}
-	if (status === 408 || status >= 500 || status === 200) {
+	if (
+		status === HTTP_STATUS.REQUEST_TIMEOUT ||
+		status >= HTTP_STATUS.INTERNAL_SERVER_ERROR ||
+		status === HTTP_STATUS.OK
+	) {
 		return busyError(message, waitMs);
 	}
 	return new ModelError('model-refused', message);
