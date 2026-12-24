@@ -24,7 +24,7 @@
 </script>
 
 <div
-	class="mt-5 overflow-hidden rounded-lg border border-l-4 border-line border-l-accent bg-surface wrap-anywhere shadow-2xs"
+	class="animate-reveal mt-5 overflow-hidden rounded-lg border border-l-4 border-line border-l-accent bg-surface wrap-anywhere shadow-2xs"
 >
 	<div class="border-b border-line bg-subtle px-4 py-3">
 		<h3 class="text-sm font-semibold text-ink">{node.label}</h3>
@@ -112,13 +112,18 @@
 								>
 									{connection.fromLabel}
 								</span>
-								<svg viewBox="0 0 24 10" aria-hidden="true" class="h-2.5 w-6 shrink-0 text-muted">
-									<path
-										d="M 1 5 H 19"
-										class="fill-none stroke-current stroke-[1.5]"
-										stroke-dasharray={connection.kind === 'test' ? '3 2.5' : undefined}
-									/>
-									<path d="M 17 2 L 22 5 L 17 8 Z" class="fill-current" />
+								<svg viewBox="0 0 40 12" aria-hidden="true" class="h-3 w-10 shrink-0 text-accent">
+									{#if connection.kind === 'test'}
+										<path
+											d="M 2 6 H 33"
+											class="animate-flow-dash fill-none stroke-current stroke-[1.5]"
+											stroke-dasharray="3 3"
+										/>
+									{:else}
+										<path d="M 2 6 H 33" class="fill-none stroke-current stroke-[1.5] opacity-45" />
+										<circle cx="0" cy="6" r="2.2" class="animate-flow-dot fill-current" />
+									{/if}
+									<path d="M 31 2.5 L 38 6 L 31 9.5 Z" class="fill-current" />
 								</svg>
 								<span class="sr-only">→</span>
 								<span

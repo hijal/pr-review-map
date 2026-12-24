@@ -230,12 +230,17 @@
 					<span>{m.map_connections({ count: connections.length })}</span>
 				</span>
 			</summary>
-			<ul class="divide-y divide-line-subtle border-t border-line-subtle">
+			<ul class="animate-reveal divide-y divide-line-subtle border-t border-line-subtle">
 				{#each connections as connection, index (index)}
 					{const isActive = $derived(
 						highlighted.includes(connection.from) || highlighted.includes(connection.to)
 					)}
-					<li class={['px-4 py-3', isActive && 'bg-subtle/50']}>
+					<li
+						class={[
+							'px-4 py-3 transition-colors duration-150 hover:bg-subtle/60 motion-reduce:transition-none',
+							isActive && 'bg-subtle/50'
+						]}
+					>
 						<div class="flex flex-wrap items-center gap-2">
 							<span
 								class={[
@@ -248,16 +253,21 @@
 								{connection.fromLabel}
 							</span>
 							<svg
-								viewBox="0 0 24 10"
+								viewBox="0 0 40 12"
 								aria-hidden="true"
-								class={['h-2.5 w-6 shrink-0', isActive ? 'text-accent' : 'text-muted']}
+								class={['h-3 w-10 shrink-0', isActive ? 'text-accent' : 'text-muted']}
 							>
-								<path
-									d="M 1 5 H 19"
-									class="fill-none stroke-current stroke-[1.5]"
-									stroke-dasharray={connection.kind === 'test' ? '3 2.5' : undefined}
-								/>
-								<path d="M 17 2 L 22 5 L 17 8 Z" class="fill-current" />
+								{#if connection.kind === 'test'}
+									<path
+										d="M 2 6 H 33"
+										class="animate-flow-dash fill-none stroke-current stroke-[1.5]"
+										stroke-dasharray="3 3"
+									/>
+								{:else}
+									<path d="M 2 6 H 33" class="fill-none stroke-current stroke-[1.5] opacity-45" />
+									<circle cx="0" cy="6" r="2.2" class="animate-flow-dot fill-current" />
+								{/if}
+								<path d="M 31 2.5 L 38 6 L 31 9.5 Z" class="fill-current" />
 							</svg>
 							<span class="sr-only">→</span>
 							<span
