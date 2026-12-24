@@ -3,10 +3,12 @@
 	import Files from '#lib/components/review/Files.svelte';
 	import Findings from '#lib/components/review/Findings.svelte';
 	import Notes from '#lib/components/review/Notes.svelte';
+	import ReviewMap from '#lib/components/review/ReviewMap.svelte';
+	import Tour from '#lib/components/review/Tour.svelte';
 	import Verdict from '#lib/components/review/Verdict.svelte';
 	import { fileButtonId } from '#lib/file-button-id.ts';
 	import { m } from '#lib/paraglide/messages.js';
-	import { setReviewParam } from '#lib/url-params.ts';
+	import { setReviewParams } from '#lib/url-params.ts';
 	import type { PageProps } from './$types';
 
 	let { data, params }: PageProps = $props();
@@ -51,7 +53,7 @@
 	}
 
 	async function showFile(path: string) {
-		await setReviewParam(params.id, 'file', path);
+		await setReviewParams(params.id, { file: path });
 		document.getElementById(fileButtonId(path))?.focus();
 	}
 </script>
@@ -72,6 +74,12 @@
 {/if}
 
 <Verdict verdict={review.verdict} totals={review.totals} />
+{#if review.nodes.length > 0}
+	<ReviewMap reviewId={params.id} {review} onselectfile={showFile} />
+{/if}
+{#if review.tour.length > 0}
+	<Tour reviewId={params.id} {review} />
+{/if}
 <Findings
 	reviewId={params.id}
 	findings={review.findings}

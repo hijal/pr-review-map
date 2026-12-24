@@ -31,3 +31,11 @@ The page sends only what changed, such as one file marked as read. Two open tabs
 ## Language in a cookie
 
 Addresses stay the same in every language, so a link to a review doesn't depend on who opens it. English is the default.
+
+## The tour uses only voices on this computer
+
+Some browser voices, such as Google's in Chrome, work by sending the text to a server. The tour could describe private code, so it skips those voices and moves on by timer when there is no local one.
+
+## A small map instead of a graph library
+
+The boxes are normal HTML buttons in a grid, so they work with a keyboard and on a phone. Only the lines are SVG, and they are hidden on small screens. The same links are always listed as text.

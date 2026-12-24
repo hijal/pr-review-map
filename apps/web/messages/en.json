@@ -91,5 +91,21 @@
 	"notes_label": "Only you can see these",
 	"notes_save": "Save notes",
 	"notes_saved": "Notes saved.",
-	"save_failed": "Your last change wasn't saved. Check that the app is running, then try again."
+	"save_failed": "Your last change wasn't saved. Check that the app is running, then try again.",
+	"map_title": "Map",
+	"map_help": "Choose a box to see what it does. Arrows show how the parts connect.",
+	"map_connections": "All connections: {count}",
+	"map_connection": "{from} → {label} → {to}",
+	"node_files": "Files",
+	"node_connections": "Connections",
+	"node_findings": "Findings",
+	"tour_title": "Tour",
+	"tour_step": "Step {step} of {total}",
+	"tour_boxes": "On the map: {boxes}",
+	"tour_play": "Play",
+	"tour_pause": "Pause",
+	"tour_back": "Back",
+	"tour_next": "Next",
+	"tour_speed": "Speed",
+	"tour_no_voice": "This browser has no voice for this review's language on this computer. Play moves on by timer, so you can read along."
 }
