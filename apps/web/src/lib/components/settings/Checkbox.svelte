@@ -5,7 +5,9 @@
 	const id = $props.id();
 </script>
 
-<div>
+<div
+	class="rounded-md border border-line-subtle bg-subtle/40 px-3.5 py-2 transition-colors duration-150 hover:border-line hover:bg-subtle/70 motion-reduce:transition-none"
+>
 	<label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
 		<input
 			type="checkbox"
@@ -16,6 +18,6 @@
 		{label}
 	</label>
 	{#if help}
-		<p {id} class="text-xs text-muted">{help}</p>
+		<p {id} class="pb-1 pl-6.5 text-xs leading-relaxed text-muted">{help}</p>
 	{/if}
 </div>
