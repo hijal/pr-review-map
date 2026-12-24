@@ -86,7 +86,10 @@ export async function ask<T extends z.ZodType>(options: AskOptions<T>) {
 
 		if (problem) {
 			if (hasFailed) {
-				throw new ModelError('bad-answer', `${model.model} gave an unusable answer twice`);
+				throw new ModelError(
+					'bad-answer',
+					`${model.model} gave an unusable answer twice. ${problem}`
+				);
 			}
 			hasFailed = true;
 		}
