@@ -15,6 +15,13 @@
 			"when": 1798110289203,
 			"tag": "0001_calm_wolf_cub",
 			"breakpoints": true
+		},
+		{
+			"idx": 2,
+			"version": "6",
+			"when": 1798111751712,
+			"tag": "0002_sharp_giant_man",
+			"breakpoints": true
 		}
 	]
 }

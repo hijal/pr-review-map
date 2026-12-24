@@ -2,7 +2,7 @@
 
 Paste a GitHub pull request link and get an interactive review: a verdict, a map of the files, a spoken tour and findings with evidence. It runs on your own computer, and you make the final decision.
 
-This is work in progress. So far you can import a `review.json` file and read the review: the verdict, a map of the change, a guided tour, the findings and a file checklist that remembers what you have read. The home page has an example to try.
+This is work in progress. So far you can import a `review.json` file and read the review: the verdict, a map of the change, a guided tour, the findings and a file checklist that remembers what you have read. The home page has an example to try. You can also paste a pull request link: the app reads the change, but the AI review itself isn't built yet.
 
 ## Setup
 

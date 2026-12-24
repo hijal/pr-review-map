@@ -150,5 +150,17 @@
 	"not_found_title": "Page not found",
 	"not_found_next": "The address may be wrong, or the review may have been deleted.",
 	"error_title": "Something went wrong",
-	"error_next": "Reload the page. If it happens again, look for an error in the terminal where the app is running."
+	"error_next": "Reload the page. If it happens again, look for an error in the terminal where the app is running.",
+	"start_label": "GitHub pull request link",
+	"start_button": "Start review",
+	"starting": "Checking the link…",
+	"start_bad_link": "This isn't a GitHub pull request link. It should look like https://github.com/owner/repository/pull/12.",
+	"start_failed": "GitHub couldn't be reached. Check your internet connection, then try again.",
+	"github_limit_until": "GitHub's request limit is reached. Try again after {time}.",
+	"problem_github_limit": "GitHub's request limit is reached",
+	"problem_github_limit_next": "The review continues when the limit resets.",
+	"problem_ai_not_set_up": "The pull request was read, but there is no AI yet",
+	"problem_ai_not_set_up_next": "Reviewing with AI isn't built yet. You can import a review made by the skill instead.",
+	"progress_retry_at": "It will try again at {time}.",
+	"worker_stopped": "The worker isn't running, so this review can't continue. Stop the app in the terminal and run pnpm dev again."
 }

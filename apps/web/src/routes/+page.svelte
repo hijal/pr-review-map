@@ -2,6 +2,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import ReviewList from '#lib/components/ReviewList.svelte';
 	import Button from '#lib/components/Button.svelte';
+	import StartReview from '#lib/components/StartReview.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -13,6 +14,7 @@
 
 <h1 class="text-2xl font-bold">{m.app_name()}</h1>
 
+<StartReview />
 <form method="POST" action="?/example" class="mt-6">
 	<Button type="submit">{m.open_example()}</Button>
 </form>

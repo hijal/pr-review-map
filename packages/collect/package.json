@@ -6,7 +6,8 @@
 	"exports": "./src/index.ts",
 	"scripts": {
 		"check": "tsc --noEmit",
-		"test": "vitest run"
+		"test": "vitest run",
+		"lint": "eslint ."
 	},
 	"dependencies": {
 		"@pr-review-map/core": "workspace:*",
