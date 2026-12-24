@@ -40,20 +40,24 @@
 	let paths = $state<string[]>([]);
 
 	$effect(() => {
-		const observer = new ResizeObserver(() => {
+		const edges = review.edges;
+		const nodeIndexes = indexes;
+		const update = () => {
 			const canvasRect = canvas.getBoundingClientRect();
 			const rects = boxes.map((box) => box.getBoundingClientRect());
 			let longLane = 0;
-			paths = review.edges.map((edge) => {
-				const from = indexes.get(edge.from);
-				const to = indexes.get(edge.to);
-				if (from === undefined || to === undefined) {
+			paths = edges.map((edge) => {
+				const from = nodeIndexes.get(edge.from);
+				const to = nodeIndexes.get(edge.to);
+				if (from === undefined || to === undefined || !rects[from] || !rects[to]) {
 					return '';
 				}
 				const laneOffset = isLongLine(rects[from], rects[to]) ? Math.min(longLane++, 5) * 6 : 0;
 				return linePath(rects[from], rects[to], canvasRect, laneOffset);
 			});
-		});
+		};
+		update();
+		const observer = new ResizeObserver(update);
 		observer.observe(canvas);
 		return () => observer.disconnect();
 	});
@@ -139,7 +143,7 @@
 								{layer.label}
 							</h3>
 						</div>
-						<ul class="relative space-y-3">
+						<ul class="relative space-y-4">
 							{#each review.nodes.filter((node) => node.layer === layer.id) as node (node.id)}
 								{const risk = $derived(nodeRisk(node.files))}
 								{const isHighlighted = $derived(highlighted.includes(node.id))}
@@ -151,11 +155,11 @@
 										aria-controls={node.id === selected?.id ? detailsId : undefined}
 										onclick={() => select(node.id)}
 										class={[
-											'min-h-11 w-full cursor-pointer rounded-md border p-2.5 text-left transition-all duration-200 ease-out motion-reduce:transition-none',
+											'min-h-11 w-full cursor-pointer rounded-md border p-2.5 text-left transition-colors duration-200 ease-out motion-reduce:transition-none',
 											isHighlighted
-												? '-translate-y-0.5 border-accent bg-surface shadow-sm ring-2 ring-accent/30'
+												? 'border-accent bg-surface shadow-sm ring-1 ring-accent ring-inset'
 												: isDimmed
-													? 'scale-[0.98] border-line-subtle bg-subtle shadow-none hover:scale-100 hover:border-line-strong hover:bg-surface'
+													? 'border-line-subtle bg-subtle shadow-none hover:border-line-strong hover:bg-surface'
 													: 'border-line bg-surface shadow-2xs hover:border-line-strong hover:bg-subtle'
 										]}
 									>
