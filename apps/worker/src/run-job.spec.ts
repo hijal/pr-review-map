@@ -1,7 +1,12 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { GitHubLimitError, MissingCommitError, NoAccessError } from '@pr-review-map/collect';
+import {
+	GitHubLimitError,
+	MissingCommitError,
+	NoAccessError,
+	UnreachableError
+} from '@pr-review-map/collect';
 import { addReview, claimJob, getReview, openDatabase, type Database } from '@pr-review-map/db';
 import { runMigrations } from '@pr-review-map/db/migrations';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -75,6 +80,12 @@ it('tries again after an unexpected error, without saving secrets', async () => 
 	expect(db.$client.prepare('select last_error from jobs').get()).toEqual({
 		last_error: "password = '[hidden]'"
 	});
+});
+
+it('says when GitHub cannot be reached', async () => {
+	const review = await runWithError(new UnreachableError());
+	expect(review).toMatchObject({ status: 'paused', error: 'no-connection' });
+	expect(review?.retryAt).toBeInstanceOf(Date);
 });
 
 it('tries a busy model a few times, then stops', async () => {

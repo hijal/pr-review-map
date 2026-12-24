@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { hideSecrets } from '@pr-review-map/core';
+import { hideSecrets, HTTP_STATUS } from '@pr-review-map/core';
 import { Octokit, RequestError } from 'octokit';
 import type { PrLink } from './pr-link.ts';
 
@@ -31,13 +31,8 @@ export class TooLargeToCompareError extends Error {}
 
 export class UnreachableError extends Error {}
 
-const HTTP_STATUS = {
-	NOT_MODIFIED: 304,
-	UNAUTHORIZED: 401,
-	FORBIDDEN: 403,
-	NOT_FOUND: 404,
-	UNPROCESSABLE_CONTENT: 422
-} as const;
+// GitHub asks for at least this when it doesn't say how long to wait
+const SECONDARY_LIMIT_SECONDS = 60;
 const NO_ACCESS_CODES: number[] = [
 	HTTP_STATUS.UNAUTHORIZED,
 	HTTP_STATUS.FORBIDDEN,
@@ -161,6 +156,16 @@ function describeError(error: unknown, { owner, repo, number }: PrLink) {
 	if (headers['x-ratelimit-remaining'] === '0') {
 		const resetsAt = new Date(Number(headers['x-ratelimit-reset']) * 1000);
 		return new GitHubLimitError(resetsAt, { cause: error });
+	}
+	const waitSeconds = Number(headers['retry-after']);
+	// GitHub also uses 403 for asking too fast, which has nothing to do with access
+	if (
+		waitSeconds > 0 ||
+		error.status === HTTP_STATUS.TOO_MANY_REQUESTS ||
+		error.message.includes('secondary rate limit')
+	) {
+		const seconds = waitSeconds > 0 ? waitSeconds : SECONDARY_LIMIT_SECONDS;
+		return new GitHubLimitError(new Date(Date.now() + seconds * 1000), { cause: error });
 	}
 	if (NO_ACCESS_CODES.includes(error.status)) {
 		return new NoAccessError(`GitHub answered ${error.status} for ${owner}/${repo}#${number}`, {

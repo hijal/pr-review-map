@@ -5,7 +5,7 @@ import type {
 	ReviewProgress,
 	ReviewResult
 } from '@pr-review-map/core';
-import { and, asc, eq, isNull, lt, lte, or } from 'drizzle-orm';
+import { and, asc, eq, isNull, lt, lte, ne, or } from 'drizzle-orm';
 import type { Database } from './client.ts';
 import { jobs, reviews, reviewSteps, worker } from './schema.ts';
 
@@ -169,17 +169,17 @@ export function finishJob(db: Database, job: Job, outcome: JobOutcome, lastError
 	});
 }
 
-// Starts a stopped review again. Its finished steps are still saved
+// Starts a stopped or waiting review again. Its finished steps are still saved
 export function resumeReview(db: Database, id: string, now = new Date()) {
 	return db.transaction((tx) => {
 		const review = tx.select().from(reviews).where(eq(reviews.id, id)).get();
-		if (!review || review.retryAt || !['failed', 'paused'].includes(review.status)) {
+		if (!review || !['failed', 'paused'].includes(review.status)) {
 			return false;
 		}
 		const { changes } = tx
 			.update(jobs)
 			.set({ status: 'queued', attempts: 0, updatedAt: now })
-			.where(and(eq(jobs.reviewId, id), eq(jobs.status, 'done')))
+			.where(and(eq(jobs.reviewId, id), ne(jobs.status, 'running')))
 			.run();
 		if (changes === 0) {
 			return false;
@@ -188,6 +188,7 @@ export function resumeReview(db: Database, id: string, now = new Date()) {
 			.set({
 				status: 'waiting',
 				error: null,
+				retryAt: null,
 				sizeConfirmed: review.sizeConfirmed || review.error === 'too-large',
 				updatedAt: now
 			})

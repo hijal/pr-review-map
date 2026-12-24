@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { getPrDetails, TooLargeToCompareError } from './github.ts';
+import { getPrDetails, GitHubLimitError, TooLargeToCompareError } from './github.ts';
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -17,4 +17,11 @@ it('says when GitHub cannot compare a very large pull request', async () => {
 
 	const link = { owner: 'owner', repo: 'repo', number: 1 };
 	await expect(getPrDetails(link)).rejects.toBeInstanceOf(TooLargeToCompareError);
+});
+
+it('does not mistake asking too fast for missing access', async () => {
+	const body = { message: 'You have exceeded a secondary rate limit' };
+	vi.stubGlobal('fetch', () => Promise.resolve(Response.json(body, { status: 403 })));
+	const link = { owner: 'owner', repo: 'repo', number: 1 };
+	await expect(getPrDetails(link)).rejects.toBeInstanceOf(GitHubLimitError);
 });

@@ -127,6 +127,14 @@ it('continues a stopped review with its finished steps', () => {
 	expect(getStepOutput(db, resumed, 'group')).toEqual({ answer: 1 });
 });
 
+it('continues a waiting review early, for example after a limit was raised', () => {
+	const retryAt = after(1000);
+	finishJob(db, claim('one', start), { problem: 'limit-reached', retryAt, isReset: true });
+	expect(claimJob(db, 'one', start)).toBeUndefined();
+	expect(resumeReview(db, id, start)).toBe(true);
+	expect(claim('one', start).review.id).toBe(id);
+});
+
 it('deletes only old reviews that have ended', () => {
 	const later = after(10 * 24 * 60 * 60);
 	expect(deleteOldReviews(db, 7, later)).toBe(0);

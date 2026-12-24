@@ -1,4 +1,4 @@
-import { GEMINI } from '@pr-review-map/core';
+import { GEMINI, HTTP_STATUS } from '@pr-review-map/core';
 import { z } from 'zod';
 import { sendJson, type HttpAnswer } from './http.ts';
 import { busyError, ModelError } from './model-error.ts';
@@ -43,7 +43,7 @@ export function createGeminiModel(
 			return {
 				send: async (input, { allowTools }) => {
 					history.push(...input.map(toStep));
-					meter.beforeRequest();
+					await meter.beforeRequest();
 					const answer = await sendJson(`${GEMINI_URL}/interactions`, {
 						headers: { 'x-goog-api-key': apiKey },
 						body: {
@@ -59,7 +59,7 @@ export function createGeminiModel(
 							})
 						}
 					});
-					if (answer.status !== 200) {
+					if (answer.status !== HTTP_STATUS.OK) {
 						throw toError(answer);
 					}
 
@@ -114,7 +114,7 @@ function toError({ status, headers, body }: HttpAnswer) {
 	const code = parsed.success ? String(parsed.data.error.code) : 'unknown';
 	const message = `Gemini answered ${status} (${code})`;
 
-	if (status === 429) {
+	if (status === HTTP_STATUS.TOO_MANY_REQUESTS) {
 		if (code === 'quota_exceeded') {
 			const retryAt = nextPacificMidnight(new Date());
 			return new ModelError('limit-reached', message, { retryAt, isReset: true });
@@ -122,16 +122,16 @@ function toError({ status, headers, body }: HttpAnswer) {
 		const waitMs = Number(headers.get('retry-after') ?? 60) * 1000;
 		return new ModelError('limit-reached', message, { retryAt: new Date(Date.now() + waitMs) });
 	}
-	if (status === 401 || code === 'permission_denied') {
+	if (status === HTTP_STATUS.UNAUTHORIZED || code === 'permission_denied') {
 		return new ModelError('bad-key', message);
 	}
-	if (status === 402) {
+	if (status === HTTP_STATUS.PAYMENT_REQUIRED) {
 		return new ModelError('no-credit', message);
 	}
-	if (status === 404) {
+	if (status === HTTP_STATUS.NOT_FOUND) {
 		return new ModelError('model-unavailable', message);
 	}
-	if (status >= 500 || status === 499) {
+	if (status >= HTTP_STATUS.INTERNAL_SERVER_ERROR || status === HTTP_STATUS.CLIENT_CLOSED_REQUEST) {
 		return busyError(message);
 	}
 	return new ModelError('model-refused', message);

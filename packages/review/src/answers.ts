@@ -11,7 +11,7 @@ const finding = z.object({
 	type: z.enum(FINDING_TYPES),
 	title: requiredText,
 	detail: text,
-	path: requiredText,
+	path: text,
 	line: z.number().nullable(),
 	evidence: requiredText,
 	fix: z.object({ before: text, after: text, note: text }).nullable()
@@ -20,7 +20,7 @@ const finding = z.object({
 const gaps = z.object({ inPr: z.array(text), inReview: z.array(text) });
 
 export const GroupAnswer = z.object({
-	files: z.array(z.object({ path: requiredText, summary: text, risk, reason: requiredText })),
+	files: z.array(z.object({ path: text, summary: text, risk, reason: requiredText })),
 	findings: z.array(finding),
 	security: z.object({
 		reaches: z.array(

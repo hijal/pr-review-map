@@ -1,7 +1,9 @@
-import { busyError } from './model-error.ts';
+import { busyError, ModelError } from './model-error.ts';
 
 // Node gives up on a silent answer after 5 minutes, so this stays just below that
 const TIMEOUT_MS = 4.5 * 60_000;
+
+const RECONNECT_MS = 60_000;
 
 export type HttpAnswer = { status: number; headers: Headers; body: unknown };
 
@@ -26,6 +28,12 @@ export async function sendJson(
 	} catch (error) {
 		if (error instanceof DOMException && error.name === 'TimeoutError') {
 			throw busyError('The model did not answer in time');
+		}
+		// Only a failed connection has a code. A refused redirect doesn't
+		if (error instanceof TypeError && error.cause instanceof Error && 'code' in error.cause) {
+			throw new ModelError('no-connection', `No connection: ${String(error.cause.code)}`, {
+				retryAt: new Date(Date.now() + RECONNECT_MS)
+			});
 		}
 		throw error;
 	}

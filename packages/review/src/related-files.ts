@@ -19,7 +19,7 @@ const DECLARATIONS = [
 	// Only at the start of a line, because a local variable has no users elsewhere
 	/^(?:export\s+)?(?:const|let|var)\s+([A-Za-z_$][\w$]*)/,
 	// A method, or a function in Java, C# and C
-	/^\s*(?:[\w<>[\],*&?]+\s+){0,5}([A-Za-z_$][\w$]*)\s*\([^;]*\)[^;=]*\{\s*$/
+	/^\s*(?:[\w<>[\],*&?]+\s+){0,5}([A-Za-z_$][\w$]*)\s*\([^;]*\)[^;=)]*\{\s*$/
 ];
 const TEST_FILE =
 	/(?:^|\/)(?:tests?|__tests__|specs?|e2e)\/|\.(?:test|spec)\.|_test\.|(?:^|\/)test_/;
@@ -93,6 +93,8 @@ function showUse({ path, names, text }: FileUse) {
 export function listChangedNames({ file, text }: PreparedFile, headText: string) {
 	const headLines = headText.split('\n');
 	const names = new Set<string>();
+	const openBlocks: Block[] = [];
+	let enteredLines = 0;
 	let nextLine = 1;
 	for (const line of text.split('\n').filter((item) => item !== '@@')) {
 		const separator = line.indexOf('|');
@@ -103,10 +105,12 @@ export function listChangedNames({ file, text }: PreparedFile, headText: string)
 		if (line.startsWith('+') || line.startsWith('-')) {
 			const content = line.slice(separator + 2);
 			const lineIndex = number > 0 ? number - 1 : nextLine - 1;
-			for (const name of [
-				findDeclaredName(content),
-				...listNamesAround(content, headLines, lineIndex)
-			]) {
+			for (; enteredLines < lineIndex; enteredLines++) {
+				enterLine(openBlocks, headLines[enteredLines]);
+			}
+			const indent = content.trim() === '' ? 0 : getIndent(content);
+			const around = openBlocks.filter((block) => block.indent < indent).toReversed();
+			for (const name of [findDeclaredName(content), ...around.map((block) => block.name)]) {
 				if (name !== undefined) {
 					names.add(name);
 				}
@@ -122,21 +126,18 @@ export function listChangedNames({ file, text }: PreparedFile, headText: string)
 	);
 }
 
-// Goes up from a line and stops at each one with less indentation
-function listNamesAround(content: string, headLines: string[], lineIndex: number) {
-	const names: string[] = [];
-	let indent = content.trim() === '' ? 0 : getIndent(content);
-	for (let index = lineIndex - 1; index >= 0 && indent > 0; index--) {
-		const line = headLines[index];
-		if (line.trim() !== '' && getIndent(line) < indent) {
-			indent = getIndent(line);
-			const name = findDeclaredName(line);
-			if (name !== undefined) {
-				names.push(name);
-			}
-		}
+// A line that later lines can be inside of, because they have more indentation
+type Block = { indent: number; name: string | undefined };
+
+function enterLine(openBlocks: Block[], line: string) {
+	if (line.trim() === '') {
+		return;
 	}
-	return names;
+	const indent = getIndent(line);
+	while ((openBlocks.at(-1)?.indent ?? -1) >= indent) {
+		openBlocks.pop();
+	}
+	openBlocks.push({ indent, name: findDeclaredName(line) });
 }
 
 function getIndent(line: string) {

@@ -256,3 +256,12 @@ it('sends nothing when my limit is reached', async () => {
 	expect((await getError(gemini)).problem).toBe('limit-reached');
 	expect(fetchMock).not.toHaveBeenCalled();
 });
+
+it('says when there is no connection', async () => {
+	const cause = Object.assign(new Error('not found'), { code: 'ENOTFOUND' });
+	fetchMock.mockRejectedValueOnce(new TypeError('fetch failed', { cause }));
+	expect(await getError(gemini)).toMatchObject({
+		problem: 'no-connection',
+		retryAt: new Date(now.getTime() + 60_000)
+	});
+});

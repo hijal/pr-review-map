@@ -37,7 +37,9 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 }
 
 await cleanUp();
-setInterval(() => void cleanUp(), CLEAN_MS);
+setInterval(() => {
+	cleanUp().catch((error: unknown) => console.error('Cleaning up failed:', error));
+}, CLEAN_MS);
 
 console.log('Worker is ready');
 

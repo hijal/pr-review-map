@@ -10,6 +10,8 @@ const MAX_ITEMS = 5_000;
 
 const text = z.string().max(MAX_TEXT);
 const requiredText = text.trim().min(1);
+// Not trimmed, because a file name may start or end with a space
+const path = text.min(1);
 const count = z.int().nonnegative();
 const commitId = z.string().regex(/^[0-9a-f]{40}$/, 'Expected a full commit id');
 const risk = z.enum(RISKS);
@@ -19,8 +21,8 @@ function list<T extends z.ZodType>(item: T) {
 }
 
 const file = z.object({
-	path: requiredText,
-	oldPath: requiredText.optional(),
+	path,
+	oldPath: path.optional(),
 	status: z.enum(['added', 'modified', 'renamed', 'deleted']),
 	binary: z.boolean(),
 	added: count,
@@ -28,7 +30,7 @@ const file = z.object({
 	risk,
 	summary: text,
 	reason: requiredText,
-	identicalTo: requiredText.optional(),
+	identicalTo: path.optional(),
 	wasRead: z.boolean()
 });
 
@@ -38,7 +40,7 @@ const finding = z.object({
 	type: z.enum(FINDING_TYPES),
 	title: requiredText,
 	detail: text,
-	path: requiredText,
+	path,
 	line: z.int().positive().nullable(),
 	evidence: z.string().max(MAX_EVIDENCE).regex(/\S/, 'Evidence is missing'),
 	method: z.enum(['read', 'ran']),
@@ -78,7 +80,7 @@ const shape = z.object({
 			id: requiredText,
 			layer: requiredText,
 			label: requiredText,
-			files: list(requiredText),
+			files: list(path),
 			summary: text
 		})
 	),

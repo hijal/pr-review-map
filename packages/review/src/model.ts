@@ -28,7 +28,7 @@ export type Reviewer = { model: ReviewModel; canUseTools: boolean };
 export type Usage = { tokens: number; cost: number };
 
 export type Meter = {
-	// Throws when one of my limits is reached
-	beforeRequest: () => void;
+	// Waits for a short limit, and throws when a long one is reached
+	beforeRequest: () => Promise<void>;
 	afterRequest: (usage: Usage) => void;
 };

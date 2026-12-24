@@ -46,7 +46,7 @@ The two commits are fetched into a bare temporary folder and read with git comma
 
 ## Hiding too much rather than too little
 
-Secrets are replaced before text is stored or sent to an AI. Pattern matching can't find every secret, and it sometimes hides a harmless value. A harmless value is the better mistake.
+Secrets are replaced before text is stored or sent to an AI. Pattern matching can't find every secret, and it sometimes hides a harmless value. A harmless value is the better mistake. Code could be hidden the same way, so a file with something that looks like a private key counts as not fully read.
 
 ## A separate worker with a queue in SQLite
 
@@ -74,7 +74,7 @@ Git only says which lines changed. The lines themselves come from the same reade
 
 ## Every error says what to do next
 
-A busy model, a reached limit, a wrong key and ended free use look alike as status codes, so the adapters read the error itself. Waiting for a known reset doesn't count as a failed attempt. A busy model does, because failed requests also use up the free daily limit.
+A busy model, a reached limit, a wrong key and ended free use look alike as status codes, so the adapters read the error itself. Waiting for a known reset doesn't count as a failed attempt. A limit that ends within a minute is waited out in place, because stopping would start the same step again. A busy model does, because failed requests also use up the free daily limit.
 
 ## Finished groups are saved
 

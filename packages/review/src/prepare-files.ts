@@ -4,7 +4,8 @@ const MAX_FILE_CHARS = 60_000;
 const MAX_GROUP_CHARS = 100_000;
 const MAX_GROUP_FILES = 30;
 
-export type UnreadReason = 'binary' | 'secret' | 'submodule' | 'too-large' | 'missing' | 'cut';
+export type UnreadReason =
+	'binary' | 'secret' | 'submodule' | 'too-large' | 'missing' | 'cut' | 'hidden';
 
 export type PreparedFile = {
 	file: ChangedFile;
@@ -41,7 +42,7 @@ async function prepareFile(
 	if (content.text.length > MAX_FILE_CHARS) {
 		return { file, text: cutText(content.text, MAX_FILE_CHARS), unread: 'cut' };
 	}
-	return { file, text: content.text };
+	return { file, text: content.text, ...(content.hasHiddenKey && { unread: 'hidden' }) };
 }
 
 export function cutText(text: string, maxChars: number) {
@@ -52,7 +53,7 @@ export function cutText(text: string, maxChars: number) {
 // Files in one folder usually belong together, and a test sits next to its source
 export function groupFiles(prepared: PreparedFile[]) {
 	const readable = prepared
-		.filter(({ unread }) => unread === undefined || unread === 'cut')
+		.filter(({ unread }) => unread === undefined || unread === 'cut' || unread === 'hidden')
 		.toSorted((a, b) => (a.file.path < b.file.path ? -1 : 1));
 	const groups: PreparedFile[][] = [];
 	let size = 0;

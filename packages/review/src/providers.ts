@@ -1,4 +1,4 @@
-import { GEMINI, OPENROUTER, type Settings } from '@pr-review-map/core';
+import { GEMINI, HTTP_STATUS, OPENROUTER, type Settings } from '@pr-review-map/core';
 import { z } from 'zod';
 import { GEMINI_URL } from './gemini.ts';
 import { sendJson } from './http.ts';
@@ -46,8 +46,10 @@ export async function checkKey({ id, baseUrl }: Provider, apiKey: string): Promi
 		return { result: 'unreachable' };
 	}
 
-	if (answer.status !== 200) {
-		return { result: answer.status < 500 ? 'refused' : 'unreachable' };
+	if (answer.status !== HTTP_STATUS.OK) {
+		return {
+			result: answer.status < HTTP_STATUS.INTERNAL_SERVER_ERROR ? 'refused' : 'unreachable'
+		};
 	}
 	if (id !== OPENROUTER) {
 		return { result: 'works' };

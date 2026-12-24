@@ -6,3 +6,6 @@ shellEmulator: true
 allowBuilds:
   esbuild: true
   better-sqlite3: true
+overrides:
+  # Only drizzle-kit uses it, and asks for a version with a known vulnerability
+  '@esbuild-kit/core-utils>esbuild': ^0.25.0

@@ -5,6 +5,7 @@ import {
 	MissingCommitError,
 	NoAccessError,
 	parsePrLink,
+	UnreachableError,
 	withCollectedChange
 } from '@pr-review-map/collect';
 import { canReviewPrivate, hideSecrets, type ModelChoice } from '@pr-review-map/core';
@@ -28,6 +29,7 @@ import {
 import { analyzeChange, createMeter, createModel, ModelError } from '@pr-review-map/review';
 
 const RETRY_DELAY_MS = 10_000;
+const RECONNECT_MS = 60_000;
 
 export async function runJob(
 	db: Database,
@@ -130,8 +132,11 @@ function getOutcome(error: unknown, job: Job): JobOutcome {
 			? { problem, retryAt, isReset }
 			: { problem, status: 'failed' };
 	}
+	const isOffline = error instanceof UnreachableError;
+	const problem = isOffline ? 'no-connection' : 'unexpected';
 	if (job.isLastAttempt) {
-		return { problem: 'unexpected', status: 'failed' };
+		return { problem, status: 'failed' };
 	}
-	return { problem: 'unexpected', retryAt: new Date(Date.now() + RETRY_DELAY_MS) };
+	const delayMs = isOffline ? RECONNECT_MS : RETRY_DELAY_MS;
+	return { problem, retryAt: new Date(Date.now() + delayMs) };
 }
