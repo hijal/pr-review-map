@@ -13,11 +13,12 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { setReviewParams } from '#lib/url-params.ts';
 
-	type Props = { reviewId: string; review: ReviewResult; state: ReviewState };
+	// Without a state nothing can be saved, so the review is read-only
+	type Props = { reviewId: string; review: ReviewResult; state?: ReviewState };
 
 	let { reviewId, review, state: savedState }: Props = $props();
 
-	let progress = $derived(savedState);
+	let progress = $derived(savedState ?? { filesRead: [], dismissed: [], notes: '' });
 	// Kept apart so that ticking a file doesn't reset an unsaved note
 	const savedNotes = $derived(progress.notes);
 	let saveFailed = $state(false);
@@ -79,7 +80,7 @@
 	findings={review.findings}
 	dismissed={progress.dismissed}
 	onselectfile={showFile}
-	ondismiss={dismiss}
+	ondismiss={savedState && dismiss}
 />
 <Security security={review.security} />
 <Gaps gaps={review.gaps} />
@@ -89,6 +90,8 @@
 	files={review.files}
 	findings={review.findings}
 	filesRead={progress.filesRead}
-	onread={markRead}
+	onread={savedState && markRead}
 />
-<Notes notes={savedNotes} onsave={(notes: string) => save({ notes })} />
+{#if savedState}
+	<Notes notes={savedNotes} onsave={(notes: string) => save({ notes })} />
+{/if}

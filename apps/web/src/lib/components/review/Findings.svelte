@@ -14,7 +14,7 @@
 		findings: ReviewResult['findings'];
 		dismissed: string[];
 		onselectfile: (path: string) => void;
-		ondismiss: (id: string, dismissed: boolean) => void;
+		ondismiss?: (id: string, dismissed: boolean) => void;
 	};
 
 	let { reviewId, findings, dismissed, onselectfile, ondismiss }: Props = $props();
@@ -71,7 +71,11 @@
 
 		<div class="divide-y divide-line">
 			{#each shown as finding (finding.id)}
-				<Finding {finding} {onselectfile} ondismiss={() => ondismiss(finding.id, true)} />
+				<Finding
+					{finding}
+					{onselectfile}
+					ondismiss={ondismiss && (() => ondismiss(finding.id, true))}
+				/>
 			{:else}
 				<p class="py-4">{m.findings_none_match()}</p>
 			{/each}
@@ -88,7 +92,7 @@
 							<span class="min-w-0 flex-1 basis-60 wrap-anywhere">{finding.title}</span>
 							<Button
 								aria-label={m.restore_name({ title: finding.title })}
-								onclick={() => ondismiss(finding.id, false)}
+								onclick={() => ondismiss?.(finding.id, false)}
 							>
 								{m.restore()}
 							</Button>

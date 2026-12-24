@@ -9,7 +9,7 @@
 		findingCount: number;
 		read: boolean;
 		selected: boolean;
-		onread: (read: boolean) => void;
+		onread?: (read: boolean) => void;
 		onselect: () => void;
 	};
 
@@ -19,15 +19,17 @@
 
 <li class={['border-l-4 pl-2', selected ? 'border-accent' : 'border-transparent']}>
 	<div class="flex items-start gap-1">
-		<label class="flex size-11 shrink-0 cursor-pointer items-center justify-center">
-			<input
-				type="checkbox"
-				checked={read}
-				aria-label={m.file_mark_read({ path: file.path })}
-				onchange={(event) => onread(event.currentTarget.checked)}
-				class="size-5 accent-ink"
-			/>
-		</label>
+		{#if onread}
+			<label class="flex size-11 shrink-0 cursor-pointer items-center justify-center">
+				<input
+					type="checkbox"
+					checked={read}
+					aria-label={m.file_mark_read({ path: file.path })}
+					onchange={(event) => onread(event.currentTarget.checked)}
+					class="size-5 accent-ink"
+				/>
+			</label>
+		{/if}
 		<button
 			id={buttonId}
 			aria-expanded={selected}
@@ -49,7 +51,7 @@
 		</button>
 	</div>
 	{#if selected}
-		<div id={detailsId} class="space-y-1 pb-4 pl-12 wrap-anywhere">
+		<div id={detailsId} class={['space-y-1 pb-4 wrap-anywhere', onread && 'pl-12']}>
 			<p>{file.summary}</p>
 			<p>{riskLabels[file.risk]()}: {file.reason}</p>
 			{#if file.oldPath}
