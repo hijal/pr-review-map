@@ -45,51 +45,82 @@
 	const linesLeft = $derived(
 		files.reduce((sum, file) => (read.has(file.path) ? sum : sum + file.added), 0)
 	);
+	const linesDone = $derived(totalLines - linesLeft);
 </script>
 
 <Panel title={m.files_title()}>
-	<div
-		class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 rounded-md border border-line-subtle bg-subtle/60 p-3"
-	>
-		<div class="min-w-0 flex-1 basis-60">
-			<label for={searchId} class="mb-1.5 block text-xs font-medium text-muted">
-				{m.files_search()}
-			</label>
-			<input
-				id={searchId}
-				type="search"
-				bind:value={search}
-				onchange={() => setReviewParams(reviewId, { q: search.trim() })}
-				class="min-h-11 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink shadow-2xs hover:border-line-strong"
-			/>
+	<div class="rounded-md border border-line-subtle bg-subtle/60 p-3">
+		<div class="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+			<div class="min-w-0 flex-1 basis-60">
+				<label for={searchId} class="mb-1.5 block text-xs font-medium text-muted">
+					{m.files_search()}
+				</label>
+				<div class="relative">
+					<svg
+						viewBox="0 0 16 16"
+						aria-hidden="true"
+						class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 fill-current text-muted"
+					>
+						<path
+							d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z"
+						/>
+					</svg>
+					<input
+						id={searchId}
+						type="search"
+						bind:value={search}
+						onchange={() => setReviewParams(reviewId, { q: search.trim() })}
+						class="min-h-11 w-full rounded-md border border-line bg-surface pr-3 pl-9 text-sm text-ink shadow-2xs hover:border-line-strong"
+					/>
+				</div>
+			</div>
+			{#if onread}
+				<label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-ink">
+					<input
+						type="checkbox"
+						checked={unreadOnly}
+						onchange={(event) =>
+							setReviewParams(reviewId, { unread: event.currentTarget.checked ? '1' : '' })}
+						class="size-4 accent-link"
+					/>
+					{m.files_unread_only()}
+				</label>
+			{/if}
 		</div>
+
 		{#if onread}
-			<label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-medium text-ink">
-				<input
-					type="checkbox"
-					checked={unreadOnly}
-					onchange={(event) =>
-						setReviewParams(reviewId, { unread: event.currentTarget.checked ? '1' : '' })}
-					class="size-4 accent-link"
-				/>
-				{m.files_unread_only()}
-			</label>
+			<div class="mt-3 border-t border-line-subtle pt-3">
+				<div class="flex flex-wrap items-center justify-between gap-2">
+					<p role="status" class="text-xs font-medium text-muted">
+						{m.files_lines_left({
+							left: numberFormat.format(linesLeft),
+							total: numberFormat.format(totalLines)
+						})}
+					</p>
+					{#if totalLines > 0}
+						<span class="font-mono text-xs text-muted">
+							{numberFormat.format(read.size)}/{numberFormat.format(files.length)}
+						</span>
+					{/if}
+				</div>
+				{#if totalLines > 0}
+					<div class="mt-1.5 overflow-hidden rounded-full bg-line-subtle">
+						<svg
+							viewBox="0 0 {totalLines} 1"
+							preserveAspectRatio="none"
+							aria-hidden="true"
+							class="block h-1.5 w-full"
+						>
+							<rect x="0" width={linesDone} height="1" class="fill-success" />
+						</svg>
+					</div>
+				{/if}
+			</div>
 		{/if}
 	</div>
-	{#if onread}
-		<p role="status" class="my-3 text-xs font-medium text-muted">
-			{m.files_lines_left({
-				left: numberFormat.format(linesLeft),
-				total: numberFormat.format(totalLines)
-			})}
-		</p>
-	{/if}
 
 	<ul
-		class={[
-			'divide-y divide-line-subtle overflow-hidden rounded-md border border-line bg-surface',
-			!onread && 'mt-4'
-		]}
+		class="mt-4 divide-y divide-line-subtle overflow-hidden rounded-md border border-line bg-surface"
 	>
 		{#each matching.slice(0, shownCount) as file (file.path)}
 			<FileRow
