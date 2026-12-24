@@ -24,8 +24,30 @@
 	const selected = $derived(
 		review.nodes.find((node) => node.id === page.url.searchParams.get('node'))
 	);
-	const highlighted = $derived(selected ? [selected.id] : (getTourStep(review.tour)?.nodes ?? []));
+	const tourStep = $derived(selected ? undefined : getTourStep(review.tour));
+	const tourVisited = $derived.by(() => {
+		if (!tourStep) {
+			return new Set<string>();
+		}
+		const index = review.tour.indexOf(tourStep);
+		return new Set(review.tour.slice(0, index + 1).flatMap((step) => step.nodes));
+	});
+	const highlighted = $derived(selected ? [selected.id] : (tourStep?.nodes ?? []));
 	const hasHighlight = $derived(highlighted.length > 0);
+
+	function isEdgeActive(edge: Pick<ReviewResult['edges'][number], 'from' | 'to'>) {
+		if (selected) {
+			return selected.id === edge.from || selected.id === edge.to;
+		}
+		if (!tourStep) {
+			return false;
+		}
+		return (
+			tourVisited.has(edge.from) &&
+			tourVisited.has(edge.to) &&
+			(tourStep.nodes.includes(edge.from) || tourStep.nodes.includes(edge.to))
+		);
+	}
 	const connections = $derived(
 		review.edges.map((edge) => ({
 			...edge,
@@ -106,9 +128,7 @@
 				{#each [false, true] as isActivePass (isActivePass)}
 					{#each paths as path, index (index)}
 						{const edge = $derived(review.edges[index])}
-						{const active = $derived(
-							highlighted.includes(edge.from) || highlighted.includes(edge.to)
-						)}
+						{const active = $derived(isEdgeActive(edge))}
 						{#if active === isActivePass}
 							<path
 								d={path}
@@ -232,9 +252,7 @@
 			</summary>
 			<ul class="animate-reveal divide-y divide-line-subtle border-t border-line-subtle">
 				{#each connections as connection, index (index)}
-					{const isActive = $derived(
-						highlighted.includes(connection.from) || highlighted.includes(connection.to)
-					)}
+					{const isActive = $derived(isEdgeActive(connection))}
 					<li
 						class={[
 							'px-4 py-3 transition-colors duration-150 hover:bg-subtle/60 motion-reduce:transition-none',
