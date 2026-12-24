@@ -1,0 +1,4 @@
+export const HTTP_STATUS = {
+	TEMPORARY_REDIRECT: 307,
+	FORBIDDEN: 403
+} as const;
