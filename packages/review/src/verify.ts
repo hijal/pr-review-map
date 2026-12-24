@@ -41,3 +41,21 @@ export function applyVerdicts(
 	}
 	return result;
 }
+
+export type AnswerGaps = ReviewResult['gaps'];
+
+type ListedGap = { id: string; text: string };
+
+export function listGaps({ inPr, inReview }: AnswerGaps): ListedGap[] {
+	return [...new Set([...inPr, ...inReview])].map((text, index) => ({ id: `G${index + 1}`, text }));
+}
+
+// Only a check that dropped a finding can also rule out a gap
+export function findDisprovedGaps(gaps: ListedGap[], checks: VerifierAnswer[]) {
+	const ids = new Set(
+		checks
+			.filter((check) => check.findings.some((finding) => finding.verdict === 'dropped'))
+			.flatMap((check) => check.disprovedGaps)
+	);
+	return gaps.filter((gap) => ids.has(gap.id)).map((gap) => gap.text);
+}

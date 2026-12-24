@@ -13,6 +13,7 @@ type Texts = {
 	partialSearch: string;
 	uncertain: (title: string, path: string, reason: string) => string;
 	noVerdict: string;
+	disprovedGap: string;
 	noMap: string;
 	badEvidence: string;
 	unknownFile: string;
@@ -41,6 +42,7 @@ const en: Texts = {
 	uncertain: (title, path, reason) =>
 		`Possible problem, not confirmed: ${title} (${path}). ${reason}`,
 	noVerdict: 'The second check gave no answer for it.',
+	disprovedGap: 'It repeats a finding that was dropped.',
 	noMap: 'The AI could not make a usable map and tour for this review.',
 	badEvidence: 'The quoted lines are not in the file.',
 	unknownFile: 'It points to a file that this pull request does not change.'
@@ -67,6 +69,7 @@ const bn: Texts = {
 	partialSearch: 'বদলানো কোড কোথায় ব্যবহার হয় তা সব ফাইলে খোঁজা হয়নি, তাই কিছু বাদ থাকতে পারে।',
 	uncertain: (title, path, reason) => `সম্ভাব্য সমস্যা, নিশ্চিত নয়: ${title} (${path})। ${reason}`,
 	noVerdict: 'দ্বিতীয় যাচাইয়ে এটির কোনো উত্তর পাওয়া যায়নি।',
+	disprovedGap: 'বাদ পড়া একটি সমস্যার কথাই এতে আবার বলা হয়েছে।',
 	noMap: 'AI এই রিভিউয়ের জন্য ব্যবহারযোগ্য ম্যাপ ও ট্যুর বানাতে পারেনি।',
 	badEvidence: 'উদ্ধৃত লাইনগুলো ফাইলে নেই।',
 	unknownFile: 'এটি এমন একটি ফাইলের কথা বলে, যা এই পুল রিকোয়েস্ট বদলায়নি।'

@@ -10,7 +10,7 @@ import type { GroupAnswer, MapAnswer, OverviewAnswer } from './answers.ts';
 import type { PreparedFile } from './prepare-files.ts';
 import { PROMPT_VERSION } from './prompts/index.ts';
 import { getTexts } from './texts.ts';
-import type { VerifiedFindings } from './verify.ts';
+import type { AnswerGaps, VerifiedFindings } from './verify.ts';
 
 const MAX_TEXT = 20_000;
 
@@ -26,6 +26,7 @@ export type BuildInput = {
 	overview: OverviewAnswer;
 	files: ResultFile[];
 	verified: VerifiedFindings;
+	gaps: AnswerGaps;
 	// Undefined when the model could not make a usable one
 	map: MapAnswer | undefined;
 	relatedPaths: string[];
@@ -71,11 +72,8 @@ export function buildResult(input: BuildInput): ReviewResult {
 			.flatMap((group) => group.tests)
 			.map((test) => ({ ...test, result: 'not-run', detail: '' })),
 		gaps: {
-			inPr: unique([...groups, overview].flatMap((answer) => answer.gaps.inPr)),
-			inReview: unique([
-				...listReviewGaps(input),
-				...[...groups, overview].flatMap((answer) => answer.gaps.inReview)
-			])
+			inPr: unique(input.gaps.inPr),
+			inReview: unique([...listReviewGaps(input), ...input.gaps.inReview])
 		}
 	};
 	return ReviewResult.parse(shortenTexts(result));

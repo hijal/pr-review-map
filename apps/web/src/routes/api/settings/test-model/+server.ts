@@ -1,6 +1,6 @@
 import { ModelChoice } from '@pr-review-map/core';
 import { addUsage, getSettings, reserveRequest, saveCanUseTools } from '@pr-review-map/db';
-import { createModel, ModelError, testModel } from '@pr-review-map/review';
+import { createMeter, createModel, ModelError, testModel } from '@pr-review-map/review';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { getDatabase } from '#lib/server/database.ts';
 import { HTTP_STATUS } from '#lib/server/http-status.ts';
@@ -24,18 +24,15 @@ export const POST: RequestHandler = async ({ request }) => {
 	const db = getDatabase();
 	const settings = getSettings(db);
 	try {
-		const model = createModel(choice, settings, process.env, {
-			beforeRequest: () => {
-				const retryAt = reserveRequest(db, choice, settings);
-				if (retryAt) {
-					throw new ModelError('limit-reached', 'My AI limit is reached', {
-						retryAt,
-						isReset: true
-					});
-				}
-			},
-			afterRequest: (usage) => addUsage(db, choice, usage)
-		});
+		const model = createModel(
+			choice,
+			settings,
+			process.env,
+			createMeter(
+				() => reserveRequest(db, choice, settings),
+				(usage) => addUsage(db, choice, usage)
+			)
+		);
 		const test = await testModel(model, getLocale());
 		if (test.structured) {
 			saveCanUseTools(db, choice, test.canUseTools);

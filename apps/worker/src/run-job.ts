@@ -25,7 +25,7 @@ import {
 	type Job,
 	type JobOutcome
 } from '@pr-review-map/db';
-import { analyzeChange, createModel, ModelError } from '@pr-review-map/review';
+import { analyzeChange, createMeter, createModel, ModelError } from '@pr-review-map/review';
 
 const RETRY_DELAY_MS = 10_000;
 
@@ -59,18 +59,15 @@ export async function review(db: Database, job: Job, tempRoot: string): Promise<
 
 	const settings = getSettings(db);
 	const createReviewer = (choice: ModelChoice) => ({
-		model: createModel(choice, settings, process.env, {
-			beforeRequest: () => {
-				const retryAt = reserveRequest(db, choice, settings, { reviewId: id });
-				if (retryAt) {
-					throw new ModelError('limit-reached', 'My AI limit is reached', {
-						retryAt,
-						isReset: true
-					});
-				}
-			},
-			afterRequest: (usage) => addUsage(db, choice, usage, { reviewId: id })
-		}),
+		model: createModel(
+			choice,
+			settings,
+			process.env,
+			createMeter(
+				() => reserveRequest(db, choice, settings, { reviewId: id }),
+				(usage) => addUsage(db, choice, usage, { reviewId: id })
+			)
+		),
 		canUseTools: canUseTools(db, choice)
 	});
 	const analyzerChoice = { provider, model };

@@ -120,8 +120,12 @@ function getProse({ files, findings }: GroupAnswer) {
 
 // Code names stay in English, so only a share of the letters has to match
 export function isInLanguage(text: string, language: string) {
+	return getLanguageShare(text, language) >= MIN_LANGUAGE_SHARE;
+}
+
+export function getLanguageShare(text: string, language: string) {
 	const letters = text.match(/\p{L}/gu) ?? [];
 	const script = language === 'bn' ? /\p{Script=Bengali}/u : /\p{Script=Latin}/u;
 	const matching = letters.filter((letter) => script.test(letter));
-	return letters.length > 0 && matching.length / letters.length >= MIN_LANGUAGE_SHARE;
+	return letters.length === 0 ? 0 : matching.length / letters.length;
 }

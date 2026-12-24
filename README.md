@@ -36,4 +36,12 @@ Private repositories go only to a paid Gemini key or to a provider you have appr
 
 `pnpm test:e2e` checks the app in Chrome at three sizes and in both themes, including accessibility. It needs Chrome installed, and port 5180 must be free, so stop the app first.
 
+## Comparing models
+
+`pnpm eval --provider openrouter --model name:free` reviews a public pull request with four known problems, and shows how many requests it may need before it sends any. Only free models are allowed, and its requests count towards your daily limit. If a limit stops it, run the same command again to go on.
+
+`pnpm eval --score` then asks you which findings are right. The results are in [evals/README.md](evals/README.md). Add more examples in `evals/examples.json`.
+
+## Your data
+
 Reviews are kept in `.pr-review-map` in your home folder. To use another folder, copy `.env.example` to `.env` and set `DATA_DIR`.
