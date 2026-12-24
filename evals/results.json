@@ -1,0 +1,36 @@
+[
+	{
+		"id": "4c72df1d-03de-4841-ae5d-fc89bf149c3e",
+		"date": "2026-12-24T13:24:55.528Z",
+		"example": "repo-walkthrough",
+		"model": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+		"verifier": "openrouter/nvidia/nemotron-3.5-super-vl:free",
+		"language": "en",
+		"promptVersion": "3",
+		"problems": 4,
+		"requests": 13,
+		"tokens": 303963,
+		"cost": 0,
+		"seconds": 2051,
+		"planted": "dropped",
+		"languageShare": 1,
+		"findings": [
+			{
+				"severity": "high",
+				"path": "agents/repo-walkthrough/scripts/build_walkthrough.mjs",
+				"line": 282,
+				"title": "build_walkthrough.mjs executes user-supplied --data JavaScript in vm sandbox",
+				"detail": "build_walkthrough.mjs accepts --data <path> (line 44) and runs the file with vm.runInNewContext(fs.readFileSync(dataFile, ...), sandbox) at lines 281-283, then reads sandbox.window.WALKTHROUGH_DATA. Node documents the vm module as not a security boundary ('Do not use it to run untrusted code'), so a hostile data.js passed to --data may escape the sandbox and execute arbitrary code on the machine running the build. Input is controlled by whoever invokes the CLI (developer or agent). Anyone running build_walkthrough.mjs against an untrusted data file is affected.",
+				"label": null
+			},
+			{
+				"severity": "medium",
+				"path": "agents/repo-walkthrough/scripts/generate_live_audio.mjs",
+				"line": 138,
+				"title": "generate_live_audio.mjs sends Gemini API key in URL query parameter",
+				"detail": "The TTS request URL is built as `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}` (line 138), and the segment-alignment call embeds the key the same way (line 316). API keys in query strings can be logged by proxies, network intermediaries, or HTTP logs, leaking the secret. The key itself is resolved from env, macOS keychain, or .env (lines 61-92). Anyone configuring GEMINI_API_KEY is affected if those logs are retained or accessible.",
+				"label": null
+			}
+		]
+	}
+]
