@@ -46,7 +46,7 @@ The two commits are fetched into a bare temporary folder and read with git comma
 
 ## Hiding too much rather than too little
 
-Secrets are replaced before text is stored or sent to an AI. Pattern matching can't find every secret, and it sometimes hides a harmless value. A harmless value is the better mistake.
+Secrets are replaced before text is stored or sent to an AI. Pattern matching can't find every secret, and it sometimes hides a harmless value. A harmless value is the better mistake. Code could be hidden the same way, so a file with something that looks like a private key counts as not fully read.
 
 ## A separate worker with a queue in SQLite
 

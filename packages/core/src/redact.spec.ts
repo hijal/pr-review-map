@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hideSecrets, isSecretFile } from './redact.ts';
+import { hasPrivateKey, hideSecrets, isSecretFile } from './redact.ts';
 
 describe('isSecretFile', () => {
 	it.each(['.env', 'app/.env.production', 'certs/server.pem', 'home/.ssh/id_rsa', '.npmrc'])(
@@ -25,7 +25,8 @@ describe('hideSecrets', () => {
 		['  client_secret: a1b2c3d4e5', '  client_secret: [hidden]'],
 		['postgres://app:hunter2@db/main', 'postgres://app:[hidden]@db/main'],
 		[`Authorization: Bearer ${'a1'.repeat(10)}`, 'Authorization: Bearer [hidden]'],
-		[`see ghp_${'a1'.repeat(18)} here`, 'see [hidden] here']
+		[`see ghp_${'a1'.repeat(18)} here`, 'see [hidden] here'],
+		[`jwt eyJ${'a1'.repeat(8)}.eyJ${'b2'.repeat(8)}.c3-d4 end`, 'jwt [hidden] end']
 	])('hides the value in %s', (text, expected) => {
 		expect(hideSecrets(text)).toBe(expected);
 	});
@@ -52,4 +53,13 @@ describe('hideSecrets', () => {
 	it('keeps empty lines after a value', () => {
 		expect(hideSecrets('API_KEY=abc12345\n\nnext')).toBe('API_KEY=[hidden]\n\nnext');
 	});
+
+	it('stays fast on text made to slow it down', () => {
+		expect(hideSecrets('eyJ-'.repeat(100_000))).toBe('[hidden]');
+	});
+});
+
+it('notices the start of a private key, also without its end', () => {
+	expect(hasPrivateKey('// -----BEGIN PRIVATE KEY-----\nrun(input);')).toBe(true);
+	expect(hasPrivateKey('const privateKey = readKey();')).toBe(false);
 });

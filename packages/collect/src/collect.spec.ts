@@ -62,6 +62,7 @@ beforeAll(() => {
 	renameSync(path.join(repo, 'old name.ts'), path.join(repo, 'new\tnäme.ts'));
 	rmSync(path.join(repo, 'gone.ts'));
 	write('changed.ts', `${lines(5)}const password = '${PASSWORD}';\n`);
+	write('disguised.ts', '// -----BEGIN PRIVATE KEY-----\nrun(input);\n');
 	write('image.png', Buffer.from([1, 0, 2, 0]));
 	write('copies/a.txt', 'same\n');
 	write('copies/b.txt', 'same\n');
@@ -103,6 +104,7 @@ describe('withCollectedChange', () => {
 			{ path: 'changed.ts', status: 'modified', ...text, added: 1 },
 			{ path: 'copies/a.txt', status: 'added', ...text, added: 1 },
 			{ path: 'copies/b.txt', status: 'added', ...text, added: 1, identicalTo: 'copies/a.txt' },
+			{ path: 'disguised.ts', status: 'added', ...text, added: 2 },
 			{ path: 'gone.ts', status: 'deleted', ...text, added: 0, deleted: 3 },
 			{ path: 'image.png', status: 'added', binary: true, added: 0, deleted: 0 },
 			{ path: 'link', status: 'added', ...text, added: 1 },
@@ -157,6 +159,11 @@ describe('withCollectedChange', () => {
 				text: '@@\n-     | line 0\n-     | line 1\n-     | line 2'
 			});
 			expect(await show('new\tnäme.ts')).toEqual({ kind: 'text', text: '' });
+			expect(await show('disguised.ts')).toEqual({
+				kind: 'text',
+				text: '@@\n+    1| // [hidden]\n+    2| [hidden]',
+				hasHiddenKey: true
+			});
 			expect(await show('image.png')).toEqual({ kind: 'binary' });
 			expect(await show('.env')).toEqual({ kind: 'secret' });
 		});

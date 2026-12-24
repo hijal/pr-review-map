@@ -1,8 +1,8 @@
-import { hideSecrets, isSecretFile } from '@pr-review-map/core';
+import { hasPrivateKey, hideSecrets, isSecretFile } from '@pr-review-map/core';
 import type { Git } from './git.ts';
 
 export type FileContent =
-	| { kind: 'text' | 'symlink'; text: string }
+	| { kind: 'text' | 'symlink'; text: string; hasHiddenKey?: boolean }
 	| { kind: 'missing' | 'secret' | 'binary' | 'submodule' | 'too-large' };
 
 const MAX_FILE_BYTES = 1024 * 1024;
@@ -45,9 +45,11 @@ export function createFileReader(git: Git, entries: Map<string, TreeEntry>) {
 		if (content.includes(0)) {
 			return { kind: 'binary' };
 		}
+		const text = content.toString();
 		return {
 			kind: entry.mode === SYMLINK_MODE ? 'symlink' : 'text',
-			text: hideSecrets(content.toString())
+			text: hideSecrets(text),
+			...(hasPrivateKey(text) && { hasHiddenKey: true })
 		};
 	};
 }

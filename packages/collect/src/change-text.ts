@@ -17,10 +17,12 @@ export async function readChange(
 	const oldPath = file.oldPath ?? file.path;
 	const before = file.status === 'added' ? undefined : await readBaseFile(oldPath);
 	const after = file.status === 'deleted' ? undefined : await readFile(file.path);
+	let hasHiddenKey = false;
 	for (const content of [before, after]) {
 		if (content && !('text' in content)) {
 			return content;
 		}
+		hasHiddenKey ||= content?.hasHiddenKey === true;
 	}
 
 	const oldLines = before && 'text' in before ? before.text.split('\n') : [];
@@ -65,7 +67,7 @@ export async function readChange(
 			inHunk = false;
 		}
 	}
-	return { kind: 'text', text: shown.join('\n') };
+	return { kind: 'text', text: shown.join('\n'), ...(hasHiddenKey && { hasHiddenKey }) };
 }
 
 export function numberLine(number: number | string, text: string) {

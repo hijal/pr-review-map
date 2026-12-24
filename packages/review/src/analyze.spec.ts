@@ -183,6 +183,20 @@ describe('analyzeChange', () => {
 		expect(review.verdict.decision).toBe('comment');
 	});
 
+	it('does not approve a file with a hidden part', async () => {
+		const text = '// [hidden]\n[hidden]';
+		const change: CollectedChange = {
+			...createChange([file('src/a.ts')], { 'src/a.ts': text }),
+			readChange: () => Promise.resolve({ kind: 'text', text, hasHiddenKey: true })
+		};
+		const { result } = analyze([say(groupAnswer), say(overviewAnswer), say(mapAnswer)], { change });
+		expect(await result).toMatchObject({
+			verdict: { decision: 'comment' },
+			files: [{ path: 'src/a.ts', wasRead: false }],
+			gaps: { inReview: [expect.stringContaining('looks like a private key')] }
+		});
+	});
+
 	it('lets the model read other files and lists them', async () => {
 		const contents = { 'src/a.ts': CONTENT, 'src/run.ts': 'export {};' };
 		const { result, sent } = analyze(

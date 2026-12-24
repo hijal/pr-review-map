@@ -22,7 +22,8 @@ const KNOWN_TOKENS = [
 	/\bsk-[\w-]{20,}/g,
 	/\b[rs]k_(?:live|test)_\w{16,}/g,
 	/\bxox[abeoprs]-[\w-]{10,}/g,
-	/\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]*/g
+	// The dots are optional, because looking for them makes a long text without any very slow
+	/\beyJ[\w-]{10,}(?:\.[\w-]*){0,2}/g
 ];
 
 const URL_PASSWORD = /(:\/\/[^\s:/@]{1,200}:)[^\s/@]{1,200}(?=@)/g;
@@ -43,6 +44,11 @@ const BARE_VALUE = new RegExp(
 export function isSecretFile(path: string) {
 	const name = path.slice(path.lastIndexOf('/') + 1).toLowerCase();
 	return SECRET_FILES.some((pattern) => pattern.test(name));
+}
+
+// Everything after the start of a key is hidden, so this could also hide code
+export function hasPrivateKey(text: string) {
+	return text.search(PRIVATE_KEY) !== -1;
 }
 
 export function hideSecrets(text: string) {

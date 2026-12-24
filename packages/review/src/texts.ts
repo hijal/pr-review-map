@@ -29,7 +29,9 @@ const en: Texts = {
 		submodule: 'Submodule, so its content was not read.',
 		'too-large': 'The file is too large, so it was not read.',
 		missing: 'The file could not be read.',
-		cut: 'The file is long, so only its first part was read.'
+		cut: 'The file is long, so only its first part was read.',
+		hidden:
+			'Part of the file looks like a private key, so it was hidden from the AI. Read it yourself.'
 	},
 	unreadGap: (path, reason) => `${path}: ${reason}`,
 	readMore: (paths) => `Unchanged files that were also read: ${paths}`,
@@ -58,7 +60,8 @@ const bn: Texts = {
 		submodule: 'সাবমডিউল, তাই ভেতরের ফাইল পড়া হয়নি।',
 		'too-large': 'ফাইলটি অনেক বড়, তাই পড়া হয়নি।',
 		missing: 'ফাইলটি পড়া যায়নি।',
-		cut: 'ফাইলটি লম্বা, তাই শুধু প্রথম অংশ পড়া হয়েছে।'
+		cut: 'ফাইলটি লম্বা, তাই শুধু প্রথম অংশ পড়া হয়েছে।',
+		hidden: 'ফাইলের কিছু অংশ প্রাইভেট কী-এর মতো দেখায়, তাই তা AI-কে দেখানো হয়নি। নিজে পড়ে দেখুন।'
 	},
 	unreadGap: (path, reason) => `${path}: ${reason}`,
 	readMore: (paths) => `বদলায়নি এমন যেসব ফাইলও পড়া হয়েছে: ${paths}`,

@@ -48,3 +48,9 @@ it('looks for the old name of a file that is gone', () => {
 		'save-note'
 	]);
 });
+
+it('stays fast on a file made to slow it down', () => {
+	const changes = Array.from({ length: 5000 }, (_, index) => `+${200_002 + index}|  x`).join('\n');
+	const head = `a(${'){'.repeat(100_000)}x${'\n'.repeat(200_001)}${' x\n'.repeat(5000)}`;
+	expect(namesIn(changes, head)).toEqual([]);
+});
