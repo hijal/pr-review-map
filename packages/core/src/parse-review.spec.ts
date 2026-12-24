@@ -19,6 +19,14 @@ describe('parseReview', () => {
 		expect(parseReview(json)).toMatchObject({ ok: true });
 	});
 
+	it('keeps a file name that is only a space', () => {
+		const parsed = parseChanged((review) => {
+			review.files.push({ ...review.files[0], path: ' ', added: 0, deleted: 0 });
+			review.totals.files++;
+		});
+		expect(parsed.ok && parsed.review.files.at(-1)?.path).toBe(' ');
+	});
+
 	it('explains text that is not JSON', () => {
 		expect(parseReview('{ nope')).toMatchObject({ ok: false, reason: 'not-json' });
 	});
