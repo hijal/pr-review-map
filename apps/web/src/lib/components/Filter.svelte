@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Select from '#lib/components/Select.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
 	type Props = {
@@ -9,20 +10,11 @@
 	};
 
 	let { label, value, options, onchange }: Props = $props();
-	const id = $props.id();
 </script>
 
-<div>
-	<label for={id} class="mb-1 block text-sm font-medium">{label}</label>
-	<select
-		{id}
-		value={value ?? ''}
-		onchange={(event) => onchange(event.currentTarget.value)}
-		class="min-h-11 rounded border border-ink bg-surface px-3"
-	>
-		<option value="">{m.filter_all()}</option>
-		{#each options as option (option.value)}
-			<option value={option.value}>{option.label}</option>
-		{/each}
-	</select>
-</div>
+<Select
+	{label}
+	value={value ?? ''}
+	options={[{ value: '', label: m.filter_all() }, ...options]}
+	{onchange}
+/>

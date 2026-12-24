@@ -7,7 +7,7 @@
 	import { formatFindingsComment } from '#lib/findings-comment.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { severityLabels, typeLabels } from '#lib/review-labels.ts';
-	import { getChoice, setReviewParam } from '#lib/url-params.ts';
+	import { getChoice, setReviewParams } from '#lib/url-params.ts';
 
 	type Props = {
 		reviewId: string;
@@ -55,13 +55,13 @@
 				label={m.filter_severity()}
 				value={severity}
 				options={RISKS.map((value) => ({ value, label: severityLabels[value]() }))}
-				onchange={(value: string) => setReviewParam(reviewId, 'severity', value)}
+				onchange={(value: string) => setReviewParams(reviewId, { severity: value })}
 			/>
 			<Filter
 				label={m.filter_type()}
 				value={type}
 				options={FINDING_TYPES.map((value) => ({ value, label: typeLabels[value]() }))}
-				onchange={(value: string) => setReviewParam(reviewId, 'type', value)}
+				onchange={(value: string) => setReviewParams(reviewId, { type: value })}
 			/>
 			<Button onclick={copy} disabled={open.length === 0}>
 				{m.copy_findings({ count: open.length })}

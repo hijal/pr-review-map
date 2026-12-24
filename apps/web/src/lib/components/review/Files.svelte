@@ -7,7 +7,7 @@
 	import { fileButtonId } from '#lib/file-button-id.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
-	import { setReviewParam } from '#lib/url-params.ts';
+	import { setReviewParams } from '#lib/url-params.ts';
 
 	const PAGE_SIZE = 200;
 
@@ -55,7 +55,7 @@
 				id={searchId}
 				type="search"
 				bind:value={search}
-				onchange={() => setReviewParam(reviewId, 'q', search.trim())}
+				onchange={() => setReviewParams(reviewId, { q: search.trim() })}
 				class="min-h-11 w-full rounded border border-ink px-3"
 			/>
 		</div>
@@ -64,7 +64,7 @@
 				type="checkbox"
 				checked={unreadOnly}
 				onchange={(event) =>
-					setReviewParam(reviewId, 'unread', event.currentTarget.checked ? '1' : '')}
+					setReviewParams(reviewId, { unread: event.currentTarget.checked ? '1' : '' })}
 				class="size-5 accent-ink"
 			/>
 			{m.files_unread_only()}
@@ -86,7 +86,8 @@
 				read={read.has(file.path)}
 				selected={file.path === selected}
 				onread={(value: boolean) => onread(file.path, value)}
-				onselect={() => setReviewParam(reviewId, 'file', file.path === selected ? '' : file.path)}
+				onselect={() =>
+					setReviewParams(reviewId, { file: file.path === selected ? '' : file.path })}
 			/>
 		{:else}
 			<li class="py-4">{m.files_none_match()}</li>
