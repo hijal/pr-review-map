@@ -126,6 +126,37 @@ describe('withCollectedChange', () => {
 		});
 	});
 
+	it('shows changed lines with their numbers and without secrets', async () => {
+		await collect(async ({ files, readChange }) => {
+			const show = async (path: string) => {
+				const file = files.find((item) => item.path === path);
+				if (!file) {
+					throw new Error(`${path} is not in the list`);
+				}
+				return readChange(file);
+			};
+			expect(await show('changed.ts')).toEqual({
+				kind: 'text',
+				text: [
+					'@@',
+					'     1| line 0',
+					'     2| line 1',
+					'     3| line 2',
+					'     4| line 3',
+					'     5| line 4',
+					"+    6| const password = '[hidden]';"
+				].join('\n')
+			});
+			expect(await show('gone.ts')).toEqual({
+				kind: 'text',
+				text: '@@\n-     | line 0\n-     | line 1\n-     | line 2'
+			});
+			expect(await show('new\tnäme.ts')).toEqual({ kind: 'text', text: '' });
+			expect(await show('image.png')).toEqual({ kind: 'binary' });
+			expect(await show('.env')).toEqual({ kind: 'secret' });
+		});
+	});
+
 	it('removes the temporary folder, also after a failure', async () => {
 		await expect(collect(() => Promise.reject(new Error('stop')))).rejects.toThrow('stop');
 		expect(readdirSync(path.join(root, 'temp'))).toEqual([]);

@@ -10,11 +10,14 @@ import {
 	isWorkerRunning,
 	releaseJob,
 	renewLease,
+	resumeReview,
+	getStepOutput,
 	saveHeartbeat,
+	saveStepOutput,
 	type Job
 } from './jobs.ts';
 import { runMigrations } from './migrations.ts';
-import { getReview } from './reviews.ts';
+import { deleteOldReviews, getReview } from './reviews.ts';
 
 const start = new Date('2026-01-01T00:00:00Z');
 const after = (seconds: number) => new Date(start.getTime() + seconds * 1000);
@@ -27,7 +30,16 @@ beforeEach(() => {
 	dataDir = mkdtempSync(path.join(tmpdir(), 'pr-review-map-'));
 	db = openDatabase(dataDir);
 	runMigrations(db);
-	const details = { repo: 'a/b', number: 1, title: 'PR', base: '', head: '', language: 'en' };
+	const details = {
+		repo: 'a/b',
+		number: 1,
+		title: 'PR',
+		base: '',
+		head: '',
+		language: 'en',
+		provider: 'gemini',
+		model: 'm'
+	};
 	id = addReview(db, details, start);
 });
 
@@ -88,4 +100,35 @@ it('knows when the worker has stopped', () => {
 	saveHeartbeat(db, start);
 	expect(isWorkerRunning(db, after(5))).toBe(true);
 	expect(isWorkerRunning(db, after(20))).toBe(false);
+});
+
+it('counts waiting for a busy model as an attempt, but not waiting for a reset', () => {
+	const wait = { problem: 'limit-reached', retryAt: start } as const;
+	for (let time = 0; time < 5; time++) {
+		finishJob(db, claim('one', start), { ...wait, isReset: true });
+	}
+	expect(claim('one', start).attempts).toBe(1);
+	finishJob(db, claim('one', after(60)), { problem: 'model-busy', retryAt: start });
+	expect(claim('one', start).attempts).toBe(3);
+});
+
+it('continues a stopped review with its finished steps', () => {
+	const job = claim('one', start);
+	saveStepOutput(db, job, 'group', { answer: 1 });
+	expect(resumeReview(db, id, start)).toBe(false);
+
+	finishJob(db, job, { problem: 'too-large', status: 'paused' });
+	expect(resumeReview(db, id, start)).toBe(true);
+	const resumed = claim('one', start);
+	expect(resumed.attempts).toBe(1);
+	expect(resumed.review.sizeConfirmed).toBe(true);
+	expect(getStepOutput(db, resumed, 'group')).toEqual({ answer: 1 });
+});
+
+it('deletes only old reviews that have ended', () => {
+	const later = after(10 * 24 * 60 * 60);
+	expect(deleteOldReviews(db, 7, later)).toBe(0);
+	finishJob(db, claim('one', start), { problem: 'no-access', status: 'failed' });
+	expect(deleteOldReviews(db, 30, later)).toBe(0);
+	expect(deleteOldReviews(db, 7, later)).toBe(1);
 });

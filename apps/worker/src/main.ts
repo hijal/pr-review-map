@@ -3,7 +3,9 @@ import path from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
 	claimJob,
+	deleteOldReviews,
 	getDataDir,
+	getSettings,
 	HEARTBEAT_MS,
 	openDatabase,
 	releaseJob,
@@ -34,8 +36,8 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 	});
 }
 
-await cleanTemp(tempRoot);
-setInterval(() => void cleanTemp(tempRoot), CLEAN_MS);
+await cleanUp();
+setInterval(() => void cleanUp(), CLEAN_MS);
 
 console.log('Worker is ready');
 
@@ -46,5 +48,13 @@ for (;;) {
 		await runJob(db, job, () => review(db, job, tempRoot));
 	} else {
 		await sleep(POLL_MS);
+	}
+}
+
+async function cleanUp() {
+	await cleanTemp(tempRoot);
+	const { keepDays } = getSettings(db);
+	if (keepDays !== null) {
+		deleteOldReviews(db, keepDays);
 	}
 }

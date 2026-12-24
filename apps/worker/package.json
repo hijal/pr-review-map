@@ -13,7 +13,8 @@
 	"dependencies": {
 		"@pr-review-map/collect": "workspace:*",
 		"@pr-review-map/core": "workspace:*",
-		"@pr-review-map/db": "workspace:*"
+		"@pr-review-map/db": "workspace:*",
+		"@pr-review-map/review": "workspace:*"
 	},
 	"devDependencies": {
 		"@types/node": "^26",

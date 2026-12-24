@@ -25,6 +25,7 @@ export default defineConfig({
 	webServer: {
 		command: 'pnpm --filter @pr-review-map/db migrate && pnpm start',
 		url: APP_ORIGIN,
-		env: { DATA_DIR: process.env.E2E_DATA_DIR }
+		// Empty keys win over the ones in .env, so a test never sends a real request
+		env: { DATA_DIR: process.env.E2E_DATA_DIR, GEMINI_API_KEY: '', OPENROUTER_API_KEY: '' }
 	}
 });

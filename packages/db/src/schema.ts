@@ -1,5 +1,10 @@
-import { REVIEW_PROBLEMS, REVIEW_STATUSES, type ReviewResult } from '@pr-review-map/core';
-import { index, integer, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
+import {
+	REVIEW_PROBLEMS,
+	REVIEW_STATUSES,
+	type ReviewEstimate,
+	type ReviewResult
+} from '@pr-review-map/core';
+import { index, integer, primaryKey, real, sqliteTable, text } from 'drizzle-orm/sqlite-core';
 
 export const reviews = sqliteTable(
 	'reviews',
@@ -21,6 +26,8 @@ export const reviews = sqliteTable(
 		requests: integer().notNull().default(0),
 		tokens: integer().notNull().default(0),
 		cost: real().notNull().default(0),
+		estimate: text({ mode: 'json' }).$type<ReviewEstimate>(),
+		sizeConfirmed: integer('size_confirmed', { mode: 'boolean' }).notNull().default(false),
 		error: text({ enum: REVIEW_PROBLEMS }),
 		retryAt: integer('retry_at', { mode: 'timestamp_ms' }),
 		createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
@@ -56,3 +63,35 @@ export const worker = sqliteTable('worker', {
 	id: integer().primaryKey(),
 	heartbeatAt: integer('heartbeat_at', { mode: 'timestamp_ms' }).notNull()
 });
+
+export const reviewSteps = sqliteTable(
+	'review_steps',
+	{
+		reviewId: text('review_id')
+			.notNull()
+			.references(() => reviews.id, { onDelete: 'cascade' }),
+		name: text().notNull(),
+		output: text({ mode: 'json' }).$type<unknown>().notNull()
+	},
+	(table) => [primaryKey({ columns: [table.reviewId, table.name] })]
+);
+
+export const settings = sqliteTable('settings', {
+	key: text().primaryKey(),
+	value: text({ mode: 'json' }).$type<unknown>().notNull()
+});
+
+export const aiUsage = sqliteTable(
+	'ai_usage',
+	{
+		provider: text().notNull(),
+		model: text().notNull(),
+		day: text().notNull(),
+		requests: integer().notNull().default(0),
+		tokens: integer().notNull().default(0),
+		cost: real().notNull().default(0),
+		// Times of the last minute's requests, for the limit per minute
+		recent: text({ mode: 'json' }).$type<number[]>().notNull()
+	},
+	(table) => [primaryKey({ columns: [table.provider, table.model, table.day] })]
+);

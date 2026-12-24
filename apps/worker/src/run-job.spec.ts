@@ -5,7 +5,8 @@ import { GitHubLimitError, NoAccessError } from '@pr-review-map/collect';
 import { addReview, claimJob, getReview, openDatabase, type Database } from '@pr-review-map/db';
 import { runMigrations } from '@pr-review-map/db/migrations';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { runJob } from './run-job.ts';
+import { review, runJob } from './run-job.ts';
+import { ModelError } from '@pr-review-map/review';
 
 let dataDir: string;
 let db: Database;
@@ -16,7 +17,16 @@ beforeEach(() => {
 	dataDir = mkdtempSync(path.join(tmpdir(), 'worker-'));
 	db = openDatabase(dataDir);
 	runMigrations(db);
-	id = addReview(db, { repo: 'a/b', number: 1, title: 'PR', base: '', head: '', language: 'en' });
+	id = addReview(db, {
+		repo: 'a/b',
+		number: 1,
+		title: 'PR',
+		base: '',
+		head: '',
+		language: 'en',
+		provider: 'gemini',
+		model: 'm'
+	});
 });
 
 afterEach(() => {
@@ -57,4 +67,34 @@ it('tries again after an unexpected error, without saving secrets', async () => 
 	expect(db.$client.prepare('select last_error from jobs').get()).toEqual({
 		last_error: "password = '[hidden]'"
 	});
+});
+
+it('tries a busy model a few times, then stops', async () => {
+	const busy = new ModelError('model-busy', 'busy', { retryAt: new Date(0) });
+	expect(await runWithError(busy)).toMatchObject({ status: 'paused', error: 'model-busy' });
+	await runWithError(busy);
+	expect(await runWithError(busy)).toMatchObject({
+		status: 'failed',
+		error: 'model-busy',
+		retryAt: null
+	});
+});
+
+it('asks before a review goes over its limits', async () => {
+	expect(await runWithError(new ModelError('too-large', 'large'))).toMatchObject({
+		status: 'paused',
+		error: 'too-large',
+		retryAt: null
+	});
+});
+
+it('says when the key is missing', async () => {
+	vi.stubEnv('GEMINI_API_KEY', '');
+	const job = claimJob(db, 'worker');
+	if (!job) {
+		throw new Error('Expected a job');
+	}
+	await runJob(db, job, () => review(db, job, dataDir));
+	expect(getReview(db, id)).toMatchObject({ status: 'failed', error: 'ai-not-set-up' });
+	vi.unstubAllEnvs();
 });

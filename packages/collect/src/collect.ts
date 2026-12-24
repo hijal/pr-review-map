@@ -3,10 +3,13 @@ import path from 'node:path';
 import { listChangedFiles, type ChangedFile } from './changed-files.ts';
 import { createFileReader, type FileContent } from './file-reader.ts';
 import { Git } from './git.ts';
+import { readChange, type ReadFile } from './change-text.ts';
 
 export type CollectedChange = {
 	files: ChangedFile[];
-	readFile: (path: string) => Promise<FileContent>;
+	readFile: ReadFile;
+	readBaseFile: ReadFile;
+	readChange: (file: ChangedFile) => Promise<FileContent>;
 };
 
 export type CollectOptions = {
@@ -53,9 +56,14 @@ export async function withCollectedChange<T>(
 			throw new Error('The pull request got a new commit while it was being read');
 		}
 
+		const files = await listChangedFiles(git, base, head);
+		const readFile = await createFileReader(git, head);
+		const readBaseFile = await createFileReader(git, base);
 		return await work({
-			files: await listChangedFiles(git, base, head),
-			readFile: await createFileReader(git, head)
+			files,
+			readFile,
+			readBaseFile,
+			readChange: (file) => readChange(git, { base, head }, { readBaseFile, readFile }, file)
 		});
 	} finally {
 		await rm(folder, { recursive: true, force: true });

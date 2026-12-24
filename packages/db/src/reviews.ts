@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { ReviewResult, ReviewState, ReviewStatePatch } from '@pr-review-map/core';
-import { desc, eq, or, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, lt, ne, or, sql } from 'drizzle-orm';
 import type { Database } from './client.ts';
 import { reviews, reviewState } from './schema.ts';
 
@@ -65,6 +65,20 @@ export function deleteReview(db: Database, id: string) {
 	return db.delete(reviews).where(eq(reviews.id, id)).run().changes > 0;
 }
 
+export function deleteOldReviews(db: Database, days: number, now = new Date()) {
+	const oldest = new Date(now.getTime() - days * 24 * 60 * 60_000);
+	return db
+		.delete(reviews)
+		.where(
+			and(
+				lt(reviews.createdAt, oldest),
+				ne(reviews.source, 'example'),
+				inArray(reviews.status, ['ready', 'failed'])
+			)
+		)
+		.run().changes;
+}
+
 export function findExampleId(db: Database) {
 	return db.select({ id: reviews.id }).from(reviews).where(eq(reviews.source, 'example')).get()?.id;
 }
@@ -85,8 +99,21 @@ export function getReview(db: Pick<Database, 'select'>, id: string) {
 		dismissed: row.state?.dismissed ?? [],
 		notes: row.state?.notes ?? ''
 	};
-	const { repo, number, title, status, error, retryAt, result } = row.review;
-	return { repo, number, title, status, error, retryAt, result, state };
+	const { repo, number, title, status, error, retryAt, estimate, provider, model, result } =
+		row.review;
+	return {
+		repo,
+		number,
+		title,
+		status,
+		error,
+		retryAt,
+		estimate,
+		provider,
+		model,
+		result,
+		state
+	};
 }
 
 export function updateReviewState(

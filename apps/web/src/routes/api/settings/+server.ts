@@ -1,0 +1,18 @@
+import { Settings } from '@pr-review-map/core';
+import { saveSettings } from '@pr-review-map/db';
+import { getDatabase } from '#lib/server/database.ts';
+import { HTTP_STATUS } from '#lib/server/http-status.ts';
+import type { RequestHandler } from './$types';
+
+export const PUT: RequestHandler = async ({ request }) => {
+	const input = Settings.safeParse(await request.json());
+	if (!input.success) {
+		const issues = input.error.issues.map(({ path, message }) => ({
+			path: path.join('.'),
+			message
+		}));
+		return Response.json({ issues }, { status: HTTP_STATUS.BAD_REQUEST });
+	}
+	saveSettings(getDatabase(), input.data);
+	return new Response(null, { status: HTTP_STATUS.NO_CONTENT });
+};

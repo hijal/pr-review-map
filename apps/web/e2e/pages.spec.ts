@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { addUnfinishedReview, expect, test } from './fixtures.ts';
+import { addStoppedReview, addUnfinishedReview, expect, removeReview, test } from './fixtures.ts';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -15,8 +15,8 @@ async function checkPage(page: Page) {
 	expect(overflow).toBe(0);
 }
 
-test('home, list and import pages', async ({ page }) => {
-	for (const path of ['/', '/reviews', '/import']) {
+test('home, list, import and settings pages', async ({ page }) => {
+	for (const path of ['/', '/reviews', '/import', '/settings']) {
 		await page.goto(path);
 		await checkPage(page);
 	}
@@ -50,13 +50,19 @@ test('missing page', async ({ page }) => {
 const unfinished = [
 	['waiting', null, 'Waiting to start'],
 	['running', null, 'Review in progress'],
-	['paused', 'too-large', 'This pull request is very large'],
+	['paused', 'too-large', 'This review needs more than your limits allow'],
 	['paused', 'model-busy', 'The AI model is busy'],
 	['paused', 'limit-reached', 'Your AI limit is reached'],
 	['paused', 'github-limit', "GitHub's request limit is reached"],
-	['paused', 'ai-not-set-up', 'The pull request was read, but there is no AI yet'],
+	['paused', 'ai-not-set-up', 'No AI model is ready'],
 	['failed', 'no-access', "This computer can't read the pull request"],
 	['failed', 'free-use-ended', 'Free use of this model has ended'],
+	['failed', 'bad-key', 'The AI provider refused the key'],
+	['failed', 'no-credit', 'The AI account has no credit left'],
+	['failed', 'model-unavailable', "This AI model can't be used"],
+	['failed', 'model-refused', 'The AI provider refused the request'],
+	['failed', 'bad-answer', 'The AI gave an unusable answer twice'],
+	['failed', 'private-not-allowed', 'This AI model may not get private code'],
 	['failed', 'unexpected', 'The review failed']
 ] as const;
 
@@ -79,4 +85,53 @@ test('a link that is not a pull request', async ({ page }) => {
 test('the page says when the worker is not running', async ({ page }) => {
 	await page.goto(`/reviews/${addUnfinishedReview('waiting', null)}`);
 	await expect(page.getByRole('alert')).toContainText("The worker isn't running");
+});
+
+test('settings are saved and checked', async ({ page }) => {
+	await page.goto('/settings');
+	const reviewing = page.getByRole('group', { name: 'Reviewing' });
+	await reviewing.getByLabel('Provider').selectOption('gemini');
+	await reviewing.getByLabel('Model name').fill('gemini-4-hydrogen');
+	await page.getByRole('button', { name: 'Add a provider' }).click();
+	await page.getByLabel('Short name').fill('other');
+	await page.getByLabel('Base URL').fill('https://ai.example/v1');
+	await page.getByLabel('Key variable in .env').fill('OTHER_API_KEY');
+	await page.getByRole('button', { name: 'Save settings' }).click();
+	await expect(page.getByText('Settings saved.')).toBeVisible();
+	await checkPage(page);
+
+	await page.reload();
+	await expect(reviewing.getByLabel('Model name')).toHaveValue('gemini-4-hydrogen');
+	await reviewing.getByRole('button', { name: 'Test this model' }).click();
+	await expect(page.getByText("The test couldn't finish: No AI model is ready")).toBeVisible();
+
+	await page.getByRole('button', { name: 'Remove other' }).click();
+	await page.getByRole('button', { name: 'Save settings' }).click();
+	await expect(page.getByText('Settings saved.')).toBeVisible();
+});
+
+test('a review needs a key', async ({ page }) => {
+	await page.goto('/');
+	await page.getByLabel('GitHub pull request link').fill('https://github.com/owner/repo/pull/1');
+	await page.getByRole('button', { name: 'Start review' }).click();
+	await expect(page.getByRole('alert')).toContainText('No AI model is ready.');
+	await checkPage(page);
+});
+
+test('the language can be changed', async ({ page }) => {
+	await page.goto('/settings');
+	await page.getByLabel('Language of the app and new reviews').selectOption('bn');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('সেটিংস');
+	await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
+	await checkPage(page);
+});
+
+test('a stopped review can continue', async ({ page }) => {
+	const id = addStoppedReview();
+	await page.goto(`/reviews/${id}`);
+	await expect(page.getByText('This is a very large pull request: 400 files')).toBeVisible();
+	await checkPage(page);
+	await page.getByRole('button', { name: 'Continue anyway' }).click();
+	await expect(page.getByRole('heading', { name: 'Waiting to start' })).toBeVisible();
+	removeReview(id);
 });

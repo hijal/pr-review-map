@@ -6,3 +6,4 @@ export * from './finding-types.ts';
 export * from './review-state.ts';
 export * from './review-status.ts';
 export * from './new-review.ts';
+export * from './settings.ts';

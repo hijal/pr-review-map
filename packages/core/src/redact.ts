@@ -36,7 +36,7 @@ const QUOTED_VALUE = new RegExp(
 );
 // Without quotes it is only a value when it has a digit, otherwise it is likely a type or a variable
 const BARE_VALUE = new RegExp(
-	`^([+ -]?\\s{0,80}(?:export\\s+)?${SECRET_NAME}\\s{0,10}[:=]\\s{0,10})(?=\\S*\\d)[\\w+/=@!#%^&*~-]{8,}\\s*$`,
+	`^([+ -]?\\s{0,80}(?:export\\s+)?${SECRET_NAME}\\s{0,10}[:=]\\s{0,10})(?=\\S*\\d)[\\w+/=@!#%^&*~-]{8,}[^\\S\\n]*$`,
 	'gim'
 );
 

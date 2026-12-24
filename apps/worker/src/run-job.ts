@@ -1,19 +1,30 @@
 import {
 	findGitHubToken,
+	getPrDetails,
 	GitHubLimitError,
 	NoAccessError,
+	parsePrLink,
 	withCollectedChange
 } from '@pr-review-map/collect';
-import { hideSecrets } from '@pr-review-map/core';
+import { canReviewPrivate, hideSecrets } from '@pr-review-map/core';
 import {
+	addUsage,
+	canUseTools,
 	finishJob,
+	getReviewUsage,
+	getSettings,
+	getStepOutput,
 	HEARTBEAT_MS,
 	renewLease,
+	reserveRequest,
+	saveEstimate,
 	saveStep,
+	saveStepOutput,
 	type Database,
 	type Job,
 	type JobOutcome
 } from '@pr-review-map/db';
+import { analyzeChange, createModel, ModelError } from '@pr-review-map/review';
 
 const RETRY_DELAY_MS = 10_000;
 
@@ -35,27 +46,57 @@ export async function runJob(
 }
 
 export async function review(db: Database, job: Job, tempRoot: string): Promise<JobOutcome> {
-	const { repo, number, base, head } = job.review;
-	if (number === null) {
+	const { id, repo, number, base, head, provider, model, language } = job.review;
+	const link = parsePrLink(`https://github.com/${repo}/pull/${number}`);
+	if (!link) {
 		throw new Error('The review has no pull request number');
 	}
+	if (provider === null || model === null) {
+		return { problem: 'ai-not-set-up', status: 'failed' };
+	}
+
+	const choice = { provider, model };
+	const settings = getSettings(db);
+	const reviewModel = createModel(choice, settings, process.env, {
+		beforeRequest: () => {
+			const retryAt = reserveRequest(db, choice, settings, { reviewId: id });
+			if (retryAt) {
+				throw new ModelError('limit-reached', 'My AI limit is reached', { retryAt, isReset: true });
+			}
+		},
+		afterRequest: (usage) => addUsage(db, choice, usage, { reviewId: id })
+	});
 
 	saveStep(db, job, 'collect');
-	await withCollectedChange(
-		{
-			repoUrl: `https://github.com/${repo}.git`,
-			number,
-			base,
-			head,
-			tempRoot,
-			token: await findGitHubToken()
-		},
-		({ files }) => {
-			console.log(`Review ${job.review.id}: read ${files.length} changed files`);
-			return Promise.resolve();
+	const token = await findGitHubToken();
+	const details = await getPrDetails(link, token);
+	if (details.isPrivate && !canReviewPrivate(choice, settings)) {
+		return { problem: 'private-not-allowed', status: 'failed' };
+	}
+
+	const repoUrl = `https://github.com/${repo}.git`;
+	const result = await withCollectedChange(
+		{ repoUrl, number: link.number, base, head, tempRoot, token },
+		(change) => {
+			saveStep(db, job, 'analyze');
+			return analyzeChange({
+				details: { ...details, base, head },
+				change,
+				language,
+				settings,
+				model: reviewModel,
+				canUseTools: canUseTools(db, choice),
+				isSizeConfirmed: job.review.sizeConfirmed,
+				steps: {
+					get: (name) => getStepOutput(db, job, name),
+					save: (name, output) => saveStepOutput(db, job, name, output)
+				},
+				getUsage: () => getReviewUsage(db, id),
+				onEstimate: (estimate) => saveEstimate(db, job, estimate)
+			});
 		}
 	);
-	return { problem: 'ai-not-set-up', status: 'paused' };
+	return { result };
 }
 
 function getOutcome(error: unknown, job: Job): JobOutcome {
@@ -63,7 +104,16 @@ function getOutcome(error: unknown, job: Job): JobOutcome {
 		return { problem: 'no-access', status: 'failed' };
 	}
 	if (error instanceof GitHubLimitError) {
-		return { problem: 'github-limit', retryAt: error.resetsAt };
+		return { problem: 'github-limit', retryAt: error.resetsAt, isReset: true };
+	}
+	if (error instanceof ModelError) {
+		const { problem, retryAt, isReset } = error;
+		if (problem === 'too-large') {
+			return { problem, status: 'paused' };
+		}
+		return retryAt && (isReset || !job.isLastAttempt)
+			? { problem, retryAt, isReset }
+			: { problem, status: 'failed' };
 	}
 	if (job.isLastAttempt) {
 		return { problem: 'unexpected', status: 'failed' };

@@ -51,3 +51,31 @@ Secrets are replaced before text is stored or sent to an AI. Pattern matching ca
 ## A separate worker with a queue in SQLite
 
 Reviews run in their own process, so closing the browser or an error in a review doesn't stop the app. The worker holds a job for 30 seconds at a time and keeps renewing that. If it crashes, the job becomes free and is tried again, at most three times. The queue is a table, so there is no Redis to install.
+
+## Two adapters, not one per provider
+
+Gemini has its own API. OpenRouter and many others share the OpenAI format, so one adapter with a base URL and a key covers them all, and a new provider needs no code. Both use plain `fetch`, because the app needs one request from each API and an SDK would add a lot for that. The spec starts with these two because Gemini has a free tier and OpenRouter has free models from many makers.
+
+## Google is asked not to store requests
+
+Gemini's Interactions API keeps every request by default. The app sends `store: false` and sends the whole conversation each time instead.
+
+## Code decides, the AI describes
+
+Totals, line numbers, the risk of a file with a high finding and the final decision come from code. A finding is dropped when its quoted lines aren't in the file, so a made-up quote never reaches the page. The dropped ones are saved with the reason.
+
+## The model sees text with the secrets already removed
+
+Git only says which lines changed. The lines themselves come from the same reader that hides secrets, so a secret that starts outside the shown lines is still hidden, and line numbers match the file.
+
+## Every error says what to do next
+
+A busy model, a reached limit, a wrong key and ended free use look alike as status codes, so the adapters read the error itself. Waiting for a known reset doesn't count as a failed attempt. A busy model does, because failed requests also use up the free daily limit.
+
+## Finished groups are saved
+
+Each group of files is saved as soon as its review is done and deleted when the whole review is ready. A retry or "Continue" doesn't pay for the same work twice.
+
+## Keys stay in .env
+
+The settings store only the name of a key's variable. That name must end in `_API_KEY`, so a typing mistake can't send the GitHub token to an AI provider.
