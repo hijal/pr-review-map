@@ -3,6 +3,7 @@
 	import { untrack } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
 	import Panel from '#lib/components/Panel.svelte';
+	import Select from '#lib/components/Select.svelte';
 	import { Narrator } from '#lib/narrator.svelte.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
@@ -11,7 +12,6 @@
 	const SPEEDS = ['0.75', '1', '1.25', '1.5', '2'];
 
 	let { reviewId, review }: { reviewId: string; review: ReviewResult } = $props();
-	const speedId = $props.id();
 
 	const numberFormat = new Intl.NumberFormat(getLocale());
 	const tour = $derived(review.tour);
@@ -183,19 +183,13 @@
 				</Button>
 			</div>
 
-			<div class="flex items-center gap-2">
-				<label for={speedId} class="text-xs font-medium text-muted">{m.tour_speed()}</label>
-				<select
-					id={speedId}
-					value={speed}
-					onchange={(event) => changeSpeed(event.currentTarget.value)}
-					class="min-h-11 rounded-md border border-line bg-control px-3 text-sm font-medium text-ink shadow-2xs transition-colors hover:border-line-strong hover:bg-control-hover motion-reduce:transition-none"
-				>
-					{#each SPEEDS as value (value)}
-						<option {value}>{value}×</option>
-					{/each}
-				</select>
-			</div>
+			<Select
+				label={m.tour_speed()}
+				value={speed}
+				options={SPEEDS.map((value) => ({ value, label: `${value}×` }))}
+				onchange={changeSpeed}
+				inline
+			/>
 		</div>
 	</div>
 

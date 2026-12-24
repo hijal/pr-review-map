@@ -85,4 +85,14 @@
 	:is(a, button, input, select, textarea, summary):focus-visible {
 		@apply outline-2 outline-offset-2 outline-link;
 	}
+
+	select {
+		-webkit-appearance: none;
+		-moz-appearance: none;
+		appearance: none;
+	}
+
+	select::picker-icon {
+		display: none;
+	}
 }
