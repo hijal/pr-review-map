@@ -11,7 +11,7 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withCollectedChange, type CollectedChange } from './collect.ts';
+import { MissingCommitError, withCollectedChange, type CollectedChange } from './collect.ts';
 
 const PASSWORD = 'dummy-pass-123';
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `line ${i}\n`).join('');
@@ -63,7 +63,8 @@ beforeAll(() => {
 	write('.env', `PASSWORD=${PASSWORD}\n`);
 	symlinkSync('/etc/passwd', path.join(repo, 'link'));
 	head = commit('change');
-	git('update-ref', 'refs/pull/7/head', head);
+	write('changed.ts', 'pushed later\n');
+	git('update-ref', 'refs/pull/7/head', commit('newer commit'));
 
 	git('checkout', '-q', 'main');
 	write('only-on-main.ts', 'later\n');
@@ -78,7 +79,6 @@ function collect<T>(work: (change: CollectedChange) => Promise<T>, overrides = {
 	return withCollectedChange(
 		{
 			repoUrl: `file://${repo}`,
-			number: 7,
 			base,
 			head,
 			tempRoot: path.join(root, 'temp'),
@@ -155,6 +155,12 @@ describe('withCollectedChange', () => {
 			expect(await show('image.png')).toEqual({ kind: 'binary' });
 			expect(await show('.env')).toEqual({ kind: 'secret' });
 		});
+	});
+
+	it('says when the commit no longer exists', async () => {
+		await expect(collect(() => Promise.resolve(), { head: '1'.repeat(40) })).rejects.toBeInstanceOf(
+			MissingCommitError
+		);
 	});
 
 	it('removes the temporary folder, also after a failure', async () => {

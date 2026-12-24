@@ -14,13 +14,14 @@ export type CollectedChange = {
 
 export type CollectOptions = {
 	repoUrl: string;
-	number: number;
 	base: string;
 	head: string;
 	tempRoot: string;
 	token?: string;
 	gitConfig?: Record<string, string>;
 };
+
+export class MissingCommitError extends Error {}
 
 const COMMIT_ID = /^[0-9a-f]{40}$/;
 
@@ -29,7 +30,7 @@ export async function withCollectedChange<T>(
 	options: CollectOptions,
 	work: (change: CollectedChange) => Promise<T>
 ) {
-	const { repoUrl, number, base, head, tempRoot, token, gitConfig } = options;
+	const { repoUrl, base, head, tempRoot, token, gitConfig } = options;
 	if (!COMMIT_ID.test(base) || !COMMIT_ID.test(head)) {
 		throw new Error('Expected full commit ids');
 	}
@@ -40,21 +41,7 @@ export async function withCollectedChange<T>(
 		const git = new Git(folder, token, gitConfig);
 		await git.run(['init', '--bare', '--quiet']);
 		await git.run(['remote', 'add', 'origin', repoUrl]);
-		await git.run([
-			'fetch',
-			'--quiet',
-			'--depth=1',
-			'--filter=blob:none',
-			'--no-tags',
-			'origin',
-			base,
-			`refs/pull/${number}/head:refs/review/head`
-		]);
-
-		const fetched = (await git.run(['rev-parse', 'refs/review/head'])).toString().trim();
-		if (fetched !== head) {
-			throw new Error('The pull request got a new commit while it was being read');
-		}
+		await fetchCommits(git, base, head);
 
 		const files = await listChangedFiles(git, base, head);
 		const readFile = await createFileReader(git, head);
@@ -67,5 +54,28 @@ export async function withCollectedChange<T>(
 		});
 	} finally {
 		await rm(folder, { recursive: true, force: true });
+	}
+}
+
+// By id, so a commit that is pushed during the review changes nothing
+async function fetchCommits(git: Git, base: string, head: string) {
+	try {
+		await git.run([
+			'fetch',
+			'--quiet',
+			'--depth=1',
+			'--filter=blob:none',
+			'--no-tags',
+			'origin',
+			base,
+			head
+		]);
+	} catch (error) {
+		if (error instanceof Error && error.message.includes('not our ref')) {
+			throw new MissingCommitError('GitHub no longer has the commit of this review', {
+				cause: error
+			});
+		}
+		throw error;
 	}
 }

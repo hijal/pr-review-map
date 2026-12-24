@@ -269,5 +269,7 @@
 	"problem_bad_answer_next": "Try again, or choose another model in the settings and start a new review. Finished work is saved.",
 	"problem_private_not_allowed": "This AI model may not get private code",
 	"problem_private_not_allowed_next": "The repository is private. Choose a model that may read it in the settings, then start a new review.",
-	"start_after": "Try again after {time}."
+	"start_after": "Try again after {time}.",
+	"problem_new_commit": "The reviewed commit is gone",
+	"problem_new_commit_next": "The pull request was changed and GitHub no longer has the commit this review started with. Start a new review for the current version."
 }

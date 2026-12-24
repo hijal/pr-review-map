@@ -16,6 +16,7 @@ export const REVIEW_PROBLEMS = [
 	'model-refused',
 	'bad-answer',
 	'private-not-allowed',
+	'new-commit',
 	'unexpected'
 ] as const;
 

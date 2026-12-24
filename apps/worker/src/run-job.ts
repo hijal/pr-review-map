@@ -2,6 +2,7 @@ import {
 	findGitHubToken,
 	getPrDetails,
 	GitHubLimitError,
+	MissingCommitError,
 	NoAccessError,
 	parsePrLink,
 	withCollectedChange
@@ -75,33 +76,33 @@ export async function review(db: Database, job: Job, tempRoot: string): Promise<
 	}
 
 	const repoUrl = `https://github.com/${repo}.git`;
-	const result = await withCollectedChange(
-		{ repoUrl, number: link.number, base, head, tempRoot, token },
-		(change) => {
-			saveStep(db, job, 'analyze');
-			return analyzeChange({
-				details: { ...details, base, head },
-				change,
-				language,
-				settings,
-				model: reviewModel,
-				canUseTools: canUseTools(db, choice),
-				isSizeConfirmed: job.review.sizeConfirmed,
-				steps: {
-					get: (name) => getStepOutput(db, job, name),
-					save: (name, output) => saveStepOutput(db, job, name, output)
-				},
-				getUsage: () => getReviewUsage(db, id),
-				onEstimate: (estimate) => saveEstimate(db, job, estimate)
-			});
-		}
-	);
+	const result = await withCollectedChange({ repoUrl, base, head, tempRoot, token }, (change) => {
+		saveStep(db, job, 'analyze');
+		return analyzeChange({
+			details: { ...details, base, head },
+			change,
+			language,
+			settings,
+			model: reviewModel,
+			canUseTools: canUseTools(db, choice),
+			isSizeConfirmed: job.review.sizeConfirmed,
+			steps: {
+				get: (name) => getStepOutput(db, job, name),
+				save: (name, output) => saveStepOutput(db, job, name, output)
+			},
+			getUsage: () => getReviewUsage(db, id),
+			onEstimate: (estimate) => saveEstimate(db, job, estimate)
+		});
+	});
 	return { result };
 }
 
 function getOutcome(error: unknown, job: Job): JobOutcome {
 	if (error instanceof NoAccessError) {
 		return { problem: 'no-access', status: 'failed' };
+	}
+	if (error instanceof MissingCommitError) {
+		return { problem: 'new-commit', status: 'failed' };
 	}
 	if (error instanceof GitHubLimitError) {
 		return { problem: 'github-limit', retryAt: error.resetsAt, isReset: true };
