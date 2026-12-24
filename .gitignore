@@ -25,3 +25,7 @@ vite.config.ts.timestamp-*
 # Paraglide
 apps/web/src/lib/paraglide
 apps/web/project.inlang/cache/
+
+# Playwright
+test-results
+playwright-report

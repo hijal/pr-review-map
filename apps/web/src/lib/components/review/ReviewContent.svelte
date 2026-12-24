@@ -1,0 +1,94 @@
+<script lang="ts">
+	import type { ReviewResult, ReviewState, ReviewStatePatch } from '@pr-review-map/core';
+	import Files from '#lib/components/review/Files.svelte';
+	import Findings from '#lib/components/review/Findings.svelte';
+	import Gaps from '#lib/components/review/Gaps.svelte';
+	import Notes from '#lib/components/review/Notes.svelte';
+	import ReviewMap from '#lib/components/review/ReviewMap.svelte';
+	import Security from '#lib/components/review/Security.svelte';
+	import Tests from '#lib/components/review/Tests.svelte';
+	import Tour from '#lib/components/review/Tour.svelte';
+	import Verdict from '#lib/components/review/Verdict.svelte';
+	import { fileButtonId } from '#lib/file-button-id.ts';
+	import { m } from '#lib/paraglide/messages.js';
+	import { setReviewParams } from '#lib/url-params.ts';
+
+	type Props = { reviewId: string; review: ReviewResult; state: ReviewState };
+
+	let { reviewId, review, state: savedState }: Props = $props();
+
+	let progress = $derived(savedState);
+	// Kept apart so that ticking a file doesn't reset an unsaved note
+	const savedNotes = $derived(progress.notes);
+	let saveFailed = $state(false);
+
+	async function save(patch: ReviewStatePatch) {
+		try {
+			const response = await fetch(`/api/reviews/${reviewId}/state`, {
+				method: 'PATCH',
+				headers: { 'content-type': 'application/json' },
+				body: JSON.stringify(patch)
+			});
+			saveFailed = !response.ok;
+		} catch {
+			saveFailed = true;
+		}
+		return !saveFailed;
+	}
+
+	async function markRead(path: string, read: boolean) {
+		progress = { ...progress, filesRead: toggle(progress.filesRead, path, read) };
+		if (!(await save({ filesRead: { [path]: read } }))) {
+			progress = { ...progress, filesRead: toggle(progress.filesRead, path, !read) };
+		}
+	}
+
+	async function dismiss(id: string, dismissed: boolean) {
+		progress = { ...progress, dismissed: toggle(progress.dismissed, id, dismissed) };
+		if (!(await save({ dismissed: { [id]: dismissed } }))) {
+			progress = { ...progress, dismissed: toggle(progress.dismissed, id, !dismissed) };
+		}
+	}
+
+	function toggle(items: string[], item: string, included: boolean) {
+		const others = items.filter((other) => other !== item);
+		return included ? [...others, item] : others;
+	}
+
+	async function showFile(path: string) {
+		await setReviewParams(reviewId, { file: path });
+		document.getElementById(fileButtonId(path))?.focus();
+	}
+</script>
+
+{#if saveFailed}
+	<p role="alert" class="sticky top-0 mt-4 border border-ink bg-surface p-3 font-medium">
+		{m.save_failed()}
+	</p>
+{/if}
+
+<Verdict verdict={review.verdict} totals={review.totals} />
+{#if review.nodes.length > 0}
+	<ReviewMap {reviewId} {review} onselectfile={showFile} />
+{/if}
+{#if review.tour.length > 0}
+	<Tour {reviewId} {review} />
+{/if}
+<Findings
+	{reviewId}
+	findings={review.findings}
+	dismissed={progress.dismissed}
+	onselectfile={showFile}
+	ondismiss={dismiss}
+/>
+<Security security={review.security} />
+<Gaps gaps={review.gaps} />
+<Tests tests={review.tests} />
+<Files
+	{reviewId}
+	files={review.files}
+	findings={review.findings}
+	filesRead={progress.filesRead}
+	onread={markRead}
+/>
+<Notes notes={savedNotes} onsave={(notes: string) => save({ notes })} />

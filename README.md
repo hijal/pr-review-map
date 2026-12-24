@@ -21,4 +21,6 @@ Then open http://127.0.0.1:5180.
 
 `pnpm check` runs types, lint, tests and the build. `pnpm start` runs the built app.
 
+`pnpm test:e2e` checks the app in Chrome at three sizes and in both themes, including accessibility. It needs Chrome installed, and port 5180 must be free, so stop the app first.
+
 Reviews are kept in `.pr-review-map` in your home folder. To use another folder, copy `.env.example` to `.env` and set `DATA_DIR`.

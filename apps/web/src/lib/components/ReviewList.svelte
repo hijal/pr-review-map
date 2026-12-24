@@ -11,6 +11,7 @@
 	const statusLabels: Record<ReviewSummary['status'], () => string> = {
 		waiting: m.status_waiting,
 		running: m.status_running,
+		paused: m.status_paused,
 		ready: m.status_ready,
 		failed: m.status_failed
 	};
