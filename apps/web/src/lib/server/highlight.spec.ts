@@ -27,6 +27,15 @@ it('marks the parts of the code and keeps its text', async () => {
 	expect(tokens).toContainEqual({ text: '1', color: 'constant' });
 });
 
+it('follows a comment over more than one line', async () => {
+	expect(await getEvidence({ evidence: '\n/* one\ntwo */' })).toEqual([
+		{ text: '\n' },
+		{ text: '/* one', color: 'comment' },
+		{ text: '\n' },
+		{ text: 'two */', color: 'comment' }
+	]);
+});
+
 it('leaves out unknown languages and very long code', async () => {
 	expect(await getEvidence({ path: 'notes.unknown' })).toBeUndefined();
 	expect(await getEvidence({ evidence: 'a'.repeat(3_001) })).toBeUndefined();
