@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import type { ReviewProblem } from '@pr-review-map/core';
+import type { ReviewEstimate, ReviewProblem, ReviewResult } from '@pr-review-map/core';
 import { and, asc, eq, isNull, lt, lte, or } from 'drizzle-orm';
 import type { Database } from './client.ts';
-import { jobs, reviews, worker } from './schema.ts';
+import { jobs, reviews, reviewSteps, worker } from './schema.ts';
 
 export const HEARTBEAT_MS = 5_000;
 const LEASE_MS = 30_000;
@@ -12,14 +12,16 @@ const WORKER_ROW = 1;
 
 export type NewReviewDetails = Pick<
 	typeof reviews.$inferInsert,
-	'repo' | 'number' | 'title' | 'base' | 'head' | 'language'
+	'repo' | 'number' | 'title' | 'base' | 'head' | 'language' | 'provider' | 'model'
 >;
 
 export type Job = NonNullable<ReturnType<typeof claimJob>>;
 
 export type JobOutcome =
 	| { problem: ReviewProblem; status: 'failed' | 'paused' }
-	| { problem: ReviewProblem; retryAt: Date };
+	// Waiting for a known reset is not a failed attempt
+	| { problem: ReviewProblem; retryAt: Date; isReset?: boolean }
+	| { result: ReviewResult };
 
 export function addReview(db: Database, details: NewReviewDetails, now = new Date()) {
 	const id = randomUUID();
@@ -88,14 +90,35 @@ export function saveStep(db: Database, job: Job, step: string) {
 	db.update(reviews).set({ step }).where(eq(reviews.id, job.review.id)).run();
 }
 
+export function saveEstimate(db: Database, job: Job, estimate: ReviewEstimate) {
+	db.update(reviews).set({ estimate }).where(eq(reviews.id, job.review.id)).run();
+}
+
+export function getStepOutput(db: Database, job: Job, name: string) {
+	return db
+		.select({ output: reviewSteps.output })
+		.from(reviewSteps)
+		.where(and(eq(reviewSteps.reviewId, job.review.id), eq(reviewSteps.name, name)))
+		.get()?.output;
+}
+
+export function saveStepOutput(db: Database, job: Job, name: string, output: unknown) {
+	db.insert(reviewSteps)
+		.values({ reviewId: job.review.id, name, output })
+		.onConflictDoUpdate({ target: [reviewSteps.reviewId, reviewSteps.name], set: { output } })
+		.run();
+}
+
 export function finishJob(db: Database, job: Job, outcome: JobOutcome, lastError?: string) {
 	const now = new Date();
 	const retryAt = 'retryAt' in outcome ? outcome.retryAt : null;
+	const isReset = 'isReset' in outcome && outcome.isReset;
 	return db.transaction((tx) => {
 		const { changes } = tx
 			.update(jobs)
 			.set({
 				status: retryAt ? 'queued' : 'done',
+				attempts: isReset ? job.attempts - 1 : job.attempts,
 				lockedBy: null,
 				lockedUntil: null,
 				lastError,
@@ -106,6 +129,15 @@ export function finishJob(db: Database, job: Job, outcome: JobOutcome, lastError
 		if (changes === 0) {
 			return false;
 		}
+		if ('result' in outcome) {
+			const { result } = outcome;
+			tx.update(reviews)
+				.set({ status: 'ready', result, promptVersion: result.promptVersion, updatedAt: now })
+				.where(eq(reviews.id, job.review.id))
+				.run();
+			tx.delete(reviewSteps).where(eq(reviewSteps.reviewId, job.review.id)).run();
+			return true;
+		}
 		tx.update(reviews)
 			.set({
 				status: 'status' in outcome ? outcome.status : 'paused',
@@ -114,6 +146,34 @@ export function finishJob(db: Database, job: Job, outcome: JobOutcome, lastError
 				updatedAt: now
 			})
 			.where(eq(reviews.id, job.review.id))
+			.run();
+		return true;
+	});
+}
+
+// Starts a stopped review again. Its finished steps are still saved
+export function resumeReview(db: Database, id: string, now = new Date()) {
+	return db.transaction((tx) => {
+		const review = tx.select().from(reviews).where(eq(reviews.id, id)).get();
+		if (!review || review.retryAt || !['failed', 'paused'].includes(review.status)) {
+			return false;
+		}
+		const { changes } = tx
+			.update(jobs)
+			.set({ status: 'queued', attempts: 0, updatedAt: now })
+			.where(and(eq(jobs.reviewId, id), eq(jobs.status, 'done')))
+			.run();
+		if (changes === 0) {
+			return false;
+		}
+		tx.update(reviews)
+			.set({
+				status: 'waiting',
+				error: null,
+				sizeConfirmed: review.sizeConfirmed || review.error === 'too-large',
+				updatedAt: now
+			})
+			.where(eq(reviews.id, id))
 			.run();
 		return true;
 	});
