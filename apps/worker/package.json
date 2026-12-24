@@ -1,0 +1,23 @@
+{
+	"name": "worker",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "node --env-file-if-exists=../../.env src/main.ts",
+		"start": "node --env-file-if-exists=../../.env src/main.ts",
+		"check": "tsc --noEmit",
+		"test": "vitest run",
+		"lint": "eslint ."
+	},
+	"dependencies": {
+		"@pr-review-map/collect": "workspace:*",
+		"@pr-review-map/core": "workspace:*",
+		"@pr-review-map/db": "workspace:*"
+	},
+	"devDependencies": {
+		"@types/node": "^26",
+		"typescript": "^6.0.3",
+		"vitest": "^5.1.0"
+	}
+}

@@ -22,6 +22,7 @@ export const reviews = sqliteTable(
 		tokens: integer().notNull().default(0),
 		cost: real().notNull().default(0),
 		error: text({ enum: REVIEW_PROBLEMS }),
+		retryAt: integer('retry_at', { mode: 'timestamp_ms' }),
 		createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
 		updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
 	},
@@ -35,4 +36,23 @@ export const reviewState = sqliteTable('review_state', {
 	filesRead: text('files_read', { mode: 'json' }).$type<string[]>().notNull(),
 	dismissed: text({ mode: 'json' }).$type<string[]>().notNull(),
 	notes: text().notNull()
+});
+
+export const jobs = sqliteTable('jobs', {
+	id: text().primaryKey(),
+	reviewId: text('review_id')
+		.notNull()
+		.references(() => reviews.id, { onDelete: 'cascade' }),
+	status: text({ enum: ['queued', 'running', 'done'] }).notNull(),
+	attempts: integer().notNull().default(0),
+	lockedBy: text('locked_by'),
+	lockedUntil: integer('locked_until', { mode: 'timestamp_ms' }),
+	lastError: text('last_error'),
+	createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
+	updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull()
+});
+
+export const worker = sqliteTable('worker', {
+	id: integer().primaryKey(),
+	heartbeatAt: integer('heartbeat_at', { mode: 'timestamp_ms' }).notNull()
 });

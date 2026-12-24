@@ -8,6 +8,8 @@ export const REVIEW_PROBLEMS = [
 	'model-busy',
 	'limit-reached',
 	'free-use-ended',
+	'github-limit',
+	'ai-not-set-up',
 	'unexpected'
 ] as const;
 

@@ -85,8 +85,8 @@ export function getReview(db: Pick<Database, 'select'>, id: string) {
 		dismissed: row.state?.dismissed ?? [],
 		notes: row.state?.notes ?? ''
 	};
-	const { repo, number, title, status, error, result } = row.review;
-	return { repo, number, title, status, error, result, state };
+	const { repo, number, title, status, error, retryAt, result } = row.review;
+	return { repo, number, title, status, error, retryAt, result, state };
 }
 
 export function updateReviewState(

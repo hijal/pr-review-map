@@ -1,0 +1,170 @@
+import { randomUUID } from 'node:crypto';
+import type { ReviewProblem } from '@pr-review-map/core';
+import { and, asc, eq, isNull, lt, lte, or } from 'drizzle-orm';
+import type { Database } from './client.ts';
+import { jobs, reviews, worker } from './schema.ts';
+
+export const HEARTBEAT_MS = 5_000;
+const LEASE_MS = 30_000;
+const WORKER_TIMEOUT_MS = 15_000;
+const MAX_ATTEMPTS = 3;
+const WORKER_ROW = 1;
+
+export type NewReviewDetails = Pick<
+	typeof reviews.$inferInsert,
+	'repo' | 'number' | 'title' | 'base' | 'head' | 'language'
+>;
+
+export type Job = NonNullable<ReturnType<typeof claimJob>>;
+
+export type JobOutcome =
+	| { problem: ReviewProblem; status: 'failed' | 'paused' }
+	| { problem: ReviewProblem; retryAt: Date };
+
+export function addReview(db: Database, details: NewReviewDetails, now = new Date()) {
+	const id = randomUUID();
+	const dates = { createdAt: now, updatedAt: now };
+	db.transaction((tx) => {
+		tx.insert(reviews)
+			.values({ ...details, id, source: 'app', status: 'waiting', promptVersion: '', ...dates })
+			.run();
+		tx.insert(jobs)
+			.values({ id: randomUUID(), reviewId: id, status: 'queued', ...dates })
+			.run();
+	});
+	return id;
+}
+
+export function claimJob(db: Database, workerId: string, now = new Date()) {
+	return db.transaction(
+		(tx) => {
+			failWornOutJobs(tx, now);
+
+			const next = tx
+				.select({ job: jobs, review: reviews })
+				.from(jobs)
+				.innerJoin(reviews, eq(reviews.id, jobs.reviewId))
+				.where(
+					or(
+						and(eq(jobs.status, 'queued'), or(isNull(reviews.retryAt), lte(reviews.retryAt, now))),
+						and(eq(jobs.status, 'running'), lt(jobs.lockedUntil, now))
+					)
+				)
+				.orderBy(asc(jobs.createdAt))
+				.get();
+			if (!next) {
+				return undefined;
+			}
+
+			const { job, review } = next;
+			const attempts = job.attempts + 1;
+			tx.update(jobs)
+				.set({
+					status: 'running',
+					attempts,
+					lockedBy: workerId,
+					lockedUntil: new Date(now.getTime() + LEASE_MS),
+					updatedAt: now
+				})
+				.where(eq(jobs.id, job.id))
+				.run();
+			tx.update(reviews)
+				.set({ status: 'running', error: null, retryAt: null, updatedAt: now })
+				.where(eq(reviews.id, review.id))
+				.run();
+			return { id: job.id, workerId, attempts, isLastAttempt: attempts >= MAX_ATTEMPTS, review };
+		},
+		// Takes the write lock first, so two workers can't pick the same job
+		{ behavior: 'immediate' }
+	);
+}
+
+export function renewLease(db: Database, job: Job, now = new Date()) {
+	const lockedUntil = new Date(now.getTime() + LEASE_MS);
+	return db.update(jobs).set({ lockedUntil }).where(ownedBy(job)).run().changes > 0;
+}
+
+export function saveStep(db: Database, job: Job, step: string) {
+	db.update(reviews).set({ step }).where(eq(reviews.id, job.review.id)).run();
+}
+
+export function finishJob(db: Database, job: Job, outcome: JobOutcome, lastError?: string) {
+	const now = new Date();
+	const retryAt = 'retryAt' in outcome ? outcome.retryAt : null;
+	return db.transaction((tx) => {
+		const { changes } = tx
+			.update(jobs)
+			.set({
+				status: retryAt ? 'queued' : 'done',
+				lockedBy: null,
+				lockedUntil: null,
+				lastError,
+				updatedAt: now
+			})
+			.where(ownedBy(job))
+			.run();
+		if (changes === 0) {
+			return false;
+		}
+		tx.update(reviews)
+			.set({
+				status: 'status' in outcome ? outcome.status : 'paused',
+				error: outcome.problem,
+				retryAt,
+				updatedAt: now
+			})
+			.where(eq(reviews.id, job.review.id))
+			.run();
+		return true;
+	});
+}
+
+// Puts the job back without counting this attempt
+export function releaseJob(db: Database, job: Job) {
+	db.transaction((tx) => {
+		const { changes } = tx
+			.update(jobs)
+			.set({ status: 'queued', attempts: job.attempts - 1, lockedBy: null, lockedUntil: null })
+			.where(ownedBy(job))
+			.run();
+		if (changes > 0) {
+			tx.update(reviews).set({ status: 'waiting' }).where(eq(reviews.id, job.review.id)).run();
+		}
+	});
+}
+
+export function saveHeartbeat(db: Database, heartbeatAt = new Date()) {
+	db.insert(worker)
+		.values({ id: WORKER_ROW, heartbeatAt })
+		.onConflictDoUpdate({ target: worker.id, set: { heartbeatAt } })
+		.run();
+}
+
+export function isWorkerRunning(db: Database, now = new Date()) {
+	const row = db.select().from(worker).where(eq(worker.id, WORKER_ROW)).get();
+	return row !== undefined && now.getTime() - row.heartbeatAt.getTime() < WORKER_TIMEOUT_MS;
+}
+
+function ownedBy(job: Job) {
+	return and(eq(jobs.id, job.id), eq(jobs.status, 'running'), eq(jobs.lockedBy, job.workerId));
+}
+
+// A job that crashes the worker every time must not run forever
+function failWornOutJobs(tx: Pick<Database, 'select' | 'update'>, now: Date) {
+	const wornOut = tx
+		.select({ id: jobs.id, reviewId: jobs.reviewId, attempts: jobs.attempts })
+		.from(jobs)
+		.where(and(eq(jobs.status, 'running'), lt(jobs.lockedUntil, now)))
+		.all()
+		.filter((job) => job.attempts >= MAX_ATTEMPTS);
+	for (const job of wornOut) {
+		tx.update(jobs)
+			.set({ status: 'done', lastError: 'The worker stopped every time', updatedAt: now })
+			.where(eq(jobs.id, job.id))
+			.run();
+		tx.update(reviews)
+			.set({ status: 'failed', error: 'unexpected', updatedAt: now })
+			.where(eq(reviews.id, job.reviewId))
+			.run();
+	}
+}

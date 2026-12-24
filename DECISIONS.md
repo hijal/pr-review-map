@@ -47,3 +47,7 @@ The two commits are fetched into a bare temporary folder and read with git comma
 ## Hiding too much rather than too little
 
 Secrets are replaced before text is stored or sent to an AI. Pattern matching can't find every secret, and it sometimes hides a harmless value. A harmless value is the better mistake.
+
+## A separate worker with a queue in SQLite
+
+Reviews run in their own process, so closing the browser or an error in a review doesn't stop the app. The worker holds a job for 30 seconds at a time and keeps renewing that. If it crashes, the job becomes free and is tried again, at most three times. The queue is a table, so there is no Redis to install.

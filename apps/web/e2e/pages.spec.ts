@@ -53,6 +53,8 @@ const unfinished = [
 	['paused', 'too-large', 'This pull request is very large'],
 	['paused', 'model-busy', 'The AI model is busy'],
 	['paused', 'limit-reached', 'Your AI limit is reached'],
+	['paused', 'github-limit', "GitHub's request limit is reached"],
+	['paused', 'ai-not-set-up', 'The pull request was read, but there is no AI yet'],
 	['failed', 'no-access', "This computer can't read the pull request"],
 	['failed', 'free-use-ended', 'Free use of this model has ended'],
 	['failed', 'unexpected', 'The review failed']
@@ -65,3 +67,16 @@ for (const [status, problem, title] of unfinished) {
 		await checkPage(page);
 	});
 }
+
+test('a link that is not a pull request', async ({ page }) => {
+	await page.goto('/');
+	await page.getByLabel('GitHub pull request link').fill('https://github.com/owner/repo/issues/1');
+	await page.getByRole('button', { name: 'Start review' }).click();
+	await expect(page.getByRole('alert')).toContainText("This isn't a GitHub pull request link.");
+	await checkPage(page);
+});
+
+test('the page says when the worker is not running', async ({ page }) => {
+	await page.goto(`/reviews/${addUnfinishedReview('waiting', null)}`);
+	await expect(page.getByRole('alert')).toContainText("The worker isn't running");
+});
