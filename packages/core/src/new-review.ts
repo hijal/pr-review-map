@@ -15,6 +15,8 @@ export type NewReviewFailure = {
 		| 'no-access'
 		| 'github-limit'
 		| 'github-failed'
+		| 'github-unreachable'
+		| 'too-large'
 		| 'ai-not-set-up'
 		| 'private-not-allowed'
 		| 'confirm-private';

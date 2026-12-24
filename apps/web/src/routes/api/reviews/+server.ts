@@ -4,7 +4,9 @@ import {
 	getPrDetails,
 	GitHubLimitError,
 	NoAccessError,
-	parsePrLink
+	parsePrLink,
+	TooLargeToCompareError,
+	UnreachableError
 } from '@pr-review-map/collect';
 import { canReviewPrivate, NewReview, type NewReviewFailure } from '@pr-review-map/core';
 import { addReview, findSameReview, getSettings } from '@pr-review-map/db';
@@ -73,6 +75,12 @@ export const POST: RequestHandler = async ({ request }) => {
 		if (error instanceof GitHubLimitError) {
 			const resetsAt = error.resetsAt.toISOString();
 			return fail({ reason: 'github-limit', resetsAt }, HTTP_STATUS.TOO_MANY_REQUESTS);
+		}
+		if (error instanceof TooLargeToCompareError) {
+			return fail({ reason: 'too-large' }, HTTP_STATUS.CONTENT_TOO_LARGE);
+		}
+		if (error instanceof UnreachableError) {
+			return fail({ reason: 'github-unreachable' }, HTTP_STATUS.BAD_GATEWAY);
 		}
 		console.error('GitHub request failed:', error instanceof Error ? error.message : error);
 		return fail({ reason: 'github-failed' }, HTTP_STATUS.BAD_GATEWAY);

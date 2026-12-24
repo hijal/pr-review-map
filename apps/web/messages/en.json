@@ -285,5 +285,8 @@
 	"step_part": "(part {part} of {total})",
 	"demo_source": "Source on GitHub",
 	"demo_intro": "Paste a GitHub pull request link and get an interactive review: a verdict, a map of the files, a spoken tour and findings with evidence.",
-	"demo_notice": "This is a read-only demo. The review is about an invented project, and nothing you do here is saved."
+	"demo_notice": "This is a read-only demo. The review is about an invented project, and nothing you do here is saved.",
+	"start_too_large": "This pull request is too big for GitHub to compare. Try a smaller one.",
+	"start_github_error": "GitHub answered with an error. Try again in a few minutes.",
+	"start_no_answer": "The app didn't answer. Check that it is still running, then try again."
 }
