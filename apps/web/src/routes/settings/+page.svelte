@@ -68,7 +68,7 @@
 	<title>{m.settings_title()} · {m.app_name()}</title>
 </svelte:head>
 
-<h1 class="text-2xl font-bold">{m.settings_title()}</h1>
+<h1 class="text-2xl font-semibold tracking-tight text-ink">{m.settings_title()}</h1>
 
 <Panel title={m.language_title()}>
 	<Select
@@ -89,7 +89,7 @@
 
 <form onsubmit={save}>
 	<Panel title={m.models_title()}>
-		<p class="mb-4">{m.models_help()}</p>
+		<p class="mb-4 text-sm text-muted">{m.models_help()}</p>
 		<div class="space-y-6">
 			<ModelPicker
 				title={m.model_analyzer()}
@@ -133,7 +133,11 @@
 			bind:checked={settings.openRouter.allowPaid}
 		/>
 		<p class="mt-2 text-sm">
-			<a href="https://openrouter.ai/settings/privacy" rel="noreferrer" class="underline">
+			<a
+				href="https://openrouter.ai/settings/privacy"
+				rel="noreferrer"
+				class="font-medium text-link underline"
+			>
 				{m.openrouter_privacy()}
 			</a>
 		</p>
@@ -154,7 +158,7 @@
 	<OtherProviders bind:providers={settings.otherProviders} />
 
 	<Panel title={m.limits_title()}>
-		<p class="mb-4">{m.limits_help()}</p>
+		<p class="mb-4 text-sm text-muted">{m.limits_help()}</p>
 		<div class="grid gap-4 sm:grid-cols-2">
 			<NumberField label={m.limit_requests()} required bind:value={settings.limits.requests} />
 			<NumberField label={m.limit_tokens()} required bind:value={settings.limits.tokens} />
@@ -189,11 +193,13 @@
 		</div>
 	</Panel>
 
-	<div class="mt-8 flex flex-wrap items-center gap-3">
-		<Button type="submit" disabled={saving}>{m.settings_save()}</Button>
+	<div class="mt-6 flex flex-wrap items-center gap-3">
+		<Button type="submit" variant="primary" disabled={saving}>{m.settings_save()}</Button>
 		{#if problem}
-			<p role="alert" class="font-medium">{problem}</p>
+			<p role="alert" class="text-sm font-medium text-accent">{problem}</p>
 		{/if}
-		<p role="status">{saved ? m.settings_saved() : ''}</p>
+		<p role="status" class="text-sm font-medium text-success">
+			{saved ? m.settings_saved() : ''}
+		</p>
 	</div>
 </form>

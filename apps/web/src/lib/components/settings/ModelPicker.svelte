@@ -121,10 +121,10 @@
 	}
 </script>
 
-<fieldset class="border-l border-line pl-4">
-	<legend class="font-bold">{title}</legend>
+<fieldset class="rounded-md border border-line bg-subtle/40 p-4">
+	<legend class="px-1 text-sm font-semibold text-ink">{title}</legend>
 	{#if help}
-		<p class="mb-3 text-sm">{help}</p>
+		<p class="mb-3 text-xs text-muted">{help}</p>
 	{/if}
 	<div class="flex flex-wrap items-end gap-3">
 		<Select
@@ -157,25 +157,40 @@
 		{/if}
 	</div>
 	{#if choice}
-		<p class="mt-2 text-sm">{m.model_test_help({ count: testRequests })}</p>
+		<p class="mt-2 text-xs text-muted">{m.model_test_help({ count: testRequests })}</p>
 	{/if}
 	{#if listFailed && choice?.provider === OPENROUTER}
-		<p class="mt-2 text-sm">{m.model_list_failed()}</p>
+		<p class="mt-2 text-xs text-attention">{m.model_list_failed()}</p>
 	{/if}
 
 	<div role="status" class="mt-3">
 		{#if testing}
-			<p>{m.model_testing()}</p>
+			<p class="text-sm text-muted">{m.model_testing()}</p>
 		{:else if problem}
-			<p class="font-medium wrap-anywhere">{m.model_test_failed()}: {problem}</p>
+			<p
+				class="rounded-md border border-accent-line bg-accent-bg px-3.5 py-2.5 text-sm font-medium wrap-anywhere text-accent"
+			>
+				{m.model_test_failed()}: {problem}
+			</p>
 		{:else if test}
-			<ul class="space-y-1">
+			<ul class="divide-y divide-line-subtle rounded-md border border-line bg-surface text-sm">
 				{#each testRows as { key, label } (key)}
-					<li>{label()}: <strong>{answerLabel(test[key])}</strong></li>
+					<li class="flex items-center justify-between gap-2 px-3 py-2">
+						<span class="text-muted">{label()}</span>
+						<strong
+							class={test[key] === true
+								? 'text-success'
+								: test[key] === false
+									? 'text-accent'
+									: 'text-muted'}
+						>
+							{answerLabel(test[key])}
+						</strong>
+					</li>
 				{/each}
 			</ul>
 			{#if !test.canUseTools}
-				<p class="mt-2">{m.test_no_tools()}</p>
+				<p class="mt-2 text-xs text-muted">{m.test_no_tools()}</p>
 			{/if}
 		{/if}
 	</div>

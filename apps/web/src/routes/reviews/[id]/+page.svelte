@@ -18,15 +18,24 @@
 	<title>{data.title} · {m.app_name()}</title>
 </svelte:head>
 
-<p class="text-sm wrap-anywhere text-muted">
-	{data.repo}{data.number === null ? '' : ` #${data.number}`}
-</p>
-<h1 class="text-2xl font-bold wrap-anywhere">{data.title}</h1>
-
-{#if data.result}
-	{#if pullRequest}
+<div class="border-b border-line pb-5">
+	<p class="flex flex-wrap items-center gap-1.5 font-mono text-sm wrap-anywhere text-muted">
+		<span>{data.repo}</span>
+		{#if data.number !== null}
+			<span
+				class="rounded-full border border-line bg-subtle px-2 py-0.5 text-xs font-medium text-ink"
+			>
+				#{data.number}
+			</span>
+		{/if}
+	</p>
+	<h1 class="mt-2 text-2xl font-semibold tracking-tight wrap-anywhere text-ink">{data.title}</h1>
+	{#if data.result && pullRequest}
 		<ReviewVersion reviewId={params.id} reviewedAt={data.result.reviewedAt} {pullRequest} />
 	{/if}
+</div>
+
+{#if data.result}
 	<ReviewContent reviewId={params.id} review={data.result} code={data.code} state={data.state} />
 {:else}
 	<ReviewProgress

@@ -38,15 +38,15 @@
 	}
 </script>
 
-<p class="mt-2 text-sm text-muted">
+<p class="mt-2 text-xs text-muted">
 	{m.version_reviewed({ time: dateFormat.format(new Date(reviewedAt)) })}
 	{checkFailed ? m.version_check_failed() : ''}
 </p>
 <div role="status">
 	{#if isOutdated}
-		<div class="mt-4 border-l-4 border-ink pl-4">
-			<p class="font-bold">{m.version_outdated()}</p>
-			<p class="mt-1">{m.version_outdated_next()}</p>
+		<div class="mt-4 rounded-md border border-attention-line bg-attention-bg px-4 py-3 text-sm">
+			<p class="font-semibold text-attention">{m.version_outdated()}</p>
+			<p class="mt-0.5 text-ink">{m.version_outdated_next()}</p>
 		</div>
 	{/if}
 </div>

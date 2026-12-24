@@ -22,11 +22,24 @@
 	<title>{review.pr.title} · {m.app_name()}</title>
 </svelte:head>
 
-<p class="mb-6 border border-ink p-3">{m.demo_notice()}</p>
-<p class="text-sm wrap-anywhere text-muted">
-	{review.pr.repo}{review.pr.number === null ? '' : ` #${review.pr.number}`}
+<p class="mb-6 rounded-md border border-link-line bg-link-bg px-4 py-3 text-sm text-ink">
+	{m.demo_notice()}
 </p>
-<h1 class="text-2xl font-bold wrap-anywhere">{review.pr.title}</h1>
+<div class="border-b border-line pb-5">
+	<p class="flex flex-wrap items-center gap-1.5 font-mono text-sm wrap-anywhere text-muted">
+		<span>{review.pr.repo}</span>
+		{#if review.pr.number !== null}
+			<span
+				class="rounded-full border border-line bg-subtle px-2 py-0.5 text-xs font-medium text-ink"
+			>
+				#{review.pr.number}
+			</span>
+		{/if}
+	</p>
+	<h1 class="mt-2 text-2xl font-semibold tracking-tight wrap-anywhere text-ink">
+		{review.pr.title}
+	</h1>
+</div>
 
 <!-- Filters live in the address, which can't be read while the page is built -->
 {#if ready}

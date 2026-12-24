@@ -22,10 +22,10 @@
 </script>
 
 <Panel title={m.others_title()}>
-	<p>{m.others_help()}</p>
-	<p class="mt-1 text-sm">{m.other_hint()}</p>
+	<p class="text-sm text-ink">{m.others_help()}</p>
+	<p class="mt-1 text-xs text-muted">{m.other_hint()}</p>
 	{#each providers as provider, index (index)}
-		<div class="mt-4 grid gap-4 border-l border-line pl-4 sm:grid-cols-2">
+		<div class="mt-4 grid gap-4 rounded-md border border-line bg-subtle/40 p-4 sm:grid-cols-2">
 			<TextField
 				label={m.other_id()}
 				pattern="[a-z0-9][a-z0-9\-]*"
@@ -49,7 +49,7 @@
 			<NumberField label={m.limit_per_day()} required bind:value={provider.requestsPerDay} />
 			<Checkbox label={m.other_private()} bind:checked={provider.allowPrivate} />
 			<div>
-				<Button type="button" onclick={() => providers.splice(index, 1)}>
+				<Button type="button" variant="danger" onclick={() => providers.splice(index, 1)}>
 					{m.other_remove({ name: provider.id })}
 				</Button>
 			</div>

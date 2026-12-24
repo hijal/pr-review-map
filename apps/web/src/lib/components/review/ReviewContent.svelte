@@ -64,7 +64,10 @@
 </script>
 
 {#if saveFailed}
-	<p role="alert" class="sticky top-0 mt-4 border border-ink bg-surface p-3 font-medium">
+	<p
+		role="alert"
+		class="sticky top-2 z-10 mt-4 rounded-md border border-accent-line bg-accent-bg px-4 py-3 text-sm font-medium text-accent shadow-xs"
+	>
 		{m.save_failed()}
 	</p>
 {/if}

@@ -78,32 +78,38 @@
 	}
 </script>
 
-<form class={pullRequest ? 'mt-4' : 'mt-6'} onsubmit={submit}>
+<form class={pullRequest ? 'mt-3' : 'mt-4'} onsubmit={submit}>
 	{#if !pullRequest}
-		<label for={id} class="mb-2 block font-medium">{m.start_label()}</label>
+		<label for={id} class="mb-1.5 block text-sm font-medium text-ink">{m.start_label()}</label>
 	{/if}
-	<div class="flex flex-wrap gap-3">
+	<div class="flex flex-wrap gap-2.5">
 		{#if !pullRequest}
 			<input
 				{id}
 				type="url"
 				required
 				maxlength="500"
+				placeholder="https://github.com/owner/repo/pull/123"
 				bind:value={typedLink}
 				oninput={() => (privateProvider = '')}
-				class="min-h-11 min-w-0 flex-1 basis-60 rounded border border-ink px-3"
+				class="min-h-11 min-w-0 flex-1 basis-60 rounded-md border border-line bg-surface px-3 text-sm text-ink shadow-2xs placeholder:text-muted hover:border-line-strong"
 			/>
 		{/if}
-		<Button type="submit" disabled={starting}>
+		<Button type="submit" variant={pullRequest ? 'default' : 'primary'} disabled={starting}>
 			{starting ? m.starting() : label}
 		</Button>
 	</div>
 	{#if problem}
-		<p role="alert" class="mt-3 font-medium wrap-anywhere">{problem}</p>
+		<p
+			role="alert"
+			class="mt-3 rounded-md border border-accent-line bg-accent-bg px-3.5 py-2.5 text-sm font-medium wrap-anywhere text-accent"
+		>
+			{problem}
+		</p>
 	{/if}
 	{#if privateProvider}
 		<div class="mt-3">
-			<Button type="button" disabled={starting} onclick={() => start(true)}>
+			<Button type="button" variant="primary" disabled={starting} onclick={() => start(true)}>
 				{m.start_private_button()}
 			</Button>
 		</div>

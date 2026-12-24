@@ -50,28 +50,32 @@
 
 <Panel title={m.findings_title()}>
 	{#if findings.length === 0}
-		<p>{m.findings_none()}</p>
+		<p class="text-sm text-muted">{m.findings_none()}</p>
 	{:else}
-		<div class="flex flex-wrap items-end gap-3">
-			<Filter
-				label={m.filter_severity()}
-				value={severity}
-				options={RISKS.map((value) => ({ value, label: severityLabels[value]() }))}
-				onchange={(value: string) => setReviewParams(reviewId, { severity: value })}
-			/>
-			<Filter
-				label={m.filter_type()}
-				value={type}
-				options={FINDING_TYPES.map((value) => ({ value, label: typeLabels[value]() }))}
-				onchange={(value: string) => setReviewParams(reviewId, { type: value })}
-			/>
+		<div
+			class="flex flex-wrap items-end justify-between gap-3 rounded-md border border-line-subtle bg-subtle/60 p-3"
+		>
+			<div class="flex flex-wrap items-end gap-3">
+				<Filter
+					label={m.filter_severity()}
+					value={severity}
+					options={RISKS.map((value) => ({ value, label: severityLabels[value]() }))}
+					onchange={(value: string) => setReviewParams(reviewId, { severity: value })}
+				/>
+				<Filter
+					label={m.filter_type()}
+					value={type}
+					options={FINDING_TYPES.map((value) => ({ value, label: typeLabels[value]() }))}
+					onchange={(value: string) => setReviewParams(reviewId, { type: value })}
+				/>
+			</div>
 			<Button onclick={copy} disabled={open.length === 0}>
 				{m.copy_findings({ count: open.length })}
 			</Button>
 		</div>
-		<p role="status" class="mt-2 text-sm">{copyMessage}</p>
+		<p role="status" class="mt-2 text-xs text-muted">{copyMessage}</p>
 
-		<div class="divide-y divide-line">
+		<div class="mt-4 space-y-4">
 			{#each shown as finding (finding.id)}
 				<Finding
 					{finding}
@@ -80,19 +84,25 @@
 					ondismiss={ondismiss && (() => ondismiss(finding.id, true))}
 				/>
 			{:else}
-				<p class="py-4">{m.findings_none_match()}</p>
+				<p
+					class="rounded-md border border-line-subtle bg-subtle/40 px-4 py-6 text-center text-sm text-muted"
+				>
+					{m.findings_none_match()}
+				</p>
 			{/each}
 		</div>
 
 		{#if closed.length > 0}
-			<details class="border-t border-line">
-				<summary class="min-h-11 cursor-pointer py-3 font-medium">
+			<details class="mt-6 rounded-md border border-line bg-subtle/40 px-4">
+				<summary class="min-h-11 cursor-pointer py-3 text-sm font-medium text-muted">
 					{m.dismissed_title({ count: closed.length })}
 				</summary>
-				<ul>
+				<ul class="divide-y divide-line-subtle border-t border-line-subtle py-1">
 					{#each closed as finding (finding.id)}
-						<li class="flex flex-wrap items-center justify-between gap-3 py-2">
-							<span class="min-w-0 flex-1 basis-60 wrap-anywhere">{finding.title}</span>
+						<li class="flex flex-wrap items-center justify-between gap-3 py-2.5">
+							<span class="min-w-0 flex-1 basis-60 text-sm wrap-anywhere text-muted">
+								{finding.title}
+							</span>
 							<Button
 								aria-label={m.restore_name({ title: finding.title })}
 								onclick={() => ondismiss?.(finding.id, false)}

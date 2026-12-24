@@ -12,14 +12,32 @@
 
 @theme {
 	--color-surface: #ffffff;
-	--color-ink: #111111;
-	--color-muted: #595959;
-	--color-line: #d4d4d4;
-	--color-accent: #c8102e;
-	--color-code-comment: #595959;
-	--color-code-keyword: #1d4ed8;
-	--color-code-string: #166534;
-	--color-code-constant: #7e22ce;
+	--color-subtle: #f6f8fa;
+	--color-control: #f6f8fa;
+	--color-control-hover: #eff2f5;
+	--color-ink: #1f2328;
+	--color-muted: #59636e;
+	--color-line: #d1d9e0;
+	--color-line-subtle: #e5e9ef;
+	--color-line-strong: #818b98;
+	--color-accent: #cf222e;
+	--color-accent-bg: #ffebe9;
+	--color-accent-line: #ff8182;
+	--color-success: #1a7f37;
+	--color-success-bg: #dafbe1;
+	--color-success-line: #82cfa0;
+	--color-primary: #1a7f37;
+	--color-primary-hover: #156a2e;
+	--color-attention: #8a5800;
+	--color-attention-bg: #fff8c5;
+	--color-attention-line: #d4a72c;
+	--color-link: #0969da;
+	--color-link-bg: #ddf4ff;
+	--color-link-line: #80ccff;
+	--color-code-comment: #59636e;
+	--color-code-keyword: #cf222e;
+	--color-code-string: #0a3069;
+	--color-code-constant: #0550ae;
 	--font-sans: ui-sans-serif, system-ui, 'Noto Sans Bengali Variable', sans-serif;
 }
 
@@ -30,19 +48,122 @@
 
 	@media (prefers-color-scheme: dark) {
 		:root {
-			--color-surface: #111111;
-			--color-ink: #f2f2f2;
-			--color-muted: #ababab;
-			--color-line: #444444;
-			--color-accent: #ff6b7d;
-			--color-code-comment: #ababab;
-			--color-code-keyword: #93b4ff;
-			--color-code-string: #86d9a0;
-			--color-code-constant: #d3a6ff;
+			--color-surface: #0d1117;
+			--color-subtle: #151b23;
+			--color-control: #212830;
+			--color-control-hover: #2a313c;
+			--color-ink: #f0f6fc;
+			--color-muted: #9198a1;
+			--color-line: #3d444d;
+			--color-line-subtle: #2b313a;
+			--color-line-strong: #656c76;
+			--color-accent: #ff7b72;
+			--color-accent-bg: #2c1619;
+			--color-accent-line: #8e3536;
+			--color-success: #3fb950;
+			--color-success-bg: #12261e;
+			--color-success-line: #265d38;
+			--color-primary: #238636;
+			--color-primary-hover: #1e762f;
+			--color-attention: #d29922;
+			--color-attention-bg: #2b2111;
+			--color-attention-line: #7d5a16;
+			--color-link: #58a6ff;
+			--color-link-bg: #12233b;
+			--color-link-line: #26538d;
+			--color-code-comment: #9198a1;
+			--color-code-keyword: #ff7b72;
+			--color-code-string: #a5d6ff;
+			--color-code-constant: #79c0ff;
 		}
 	}
 
 	body {
-		@apply bg-surface text-ink;
+		@apply bg-surface text-ink antialiased;
+	}
+
+	:is(a, button, summary, input[type='checkbox']):focus-visible {
+		outline: 2px solid var(--color-link);
+		outline-offset: 2px;
+	}
+
+	:is(input:not([type='checkbox']), select, textarea):focus:not(:focus-visible) {
+		outline: none;
+	}
+
+	:is(input:not([type='checkbox']), select, textarea):focus-visible {
+		outline: 2px solid var(--color-link);
+		outline-offset: -1px;
+	}
+
+	select {
+		-webkit-appearance: none;
+		-moz-appearance: none;
+		appearance: none;
+	}
+
+	select::picker-icon {
+		display: none;
+	}
+}
+
+@keyframes flow-dot {
+	0% {
+		transform: translateX(3px);
+		opacity: 0;
+	}
+	20% {
+		opacity: 1;
+	}
+	80% {
+		opacity: 1;
+	}
+	100% {
+		transform: translateX(31px);
+		opacity: 0;
+	}
+}
+
+@keyframes flow-dash {
+	from {
+		stroke-dashoffset: 12;
+	}
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+
+@keyframes panel-reveal {
+	from {
+		opacity: 0;
+		transform: translateY(-4px);
+	}
+	to {
+		opacity: 1;
+		transform: translateY(0);
+	}
+}
+
+.animate-flow-dot {
+	animation: flow-dot 1.8s ease-in-out infinite;
+}
+
+.animate-flow-dash {
+	animation: flow-dash 1.2s linear infinite;
+}
+
+.animate-reveal {
+	animation: panel-reveal 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.animate-flow-dot,
+	.animate-flow-dash,
+	.animate-reveal {
+		animation: none;
+	}
+
+	.animate-flow-dot {
+		opacity: 0;
 	}
 }
