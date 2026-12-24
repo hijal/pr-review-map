@@ -2,6 +2,7 @@
 	"name": "pr-review-map",
 	"version": "0.0.1",
 	"private": true,
+	"author": "hijal <imhijal@gmail.com>",
 	"type": "module",
 	"scripts": {
 		"dev": "pnpm --filter web dev",
