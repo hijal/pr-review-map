@@ -24,5 +24,6 @@ export const problemNotices: Record<ReviewProblem, Notice> = {
 		next: m.problem_private_not_allowed_next
 	},
 	'new-commit': { title: m.problem_new_commit, next: m.problem_new_commit_next },
+	'no-connection': { title: m.problem_no_connection, next: m.problem_no_connection_next },
 	unexpected: { title: m.problem_unexpected, next: m.problem_unexpected_next }
 };

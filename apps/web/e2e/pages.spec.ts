@@ -59,6 +59,7 @@ const unfinished = [
 	['failed', 'bad-answer', 'The AI gave an unusable answer twice'],
 	['failed', 'private-not-allowed', 'This AI model may not get private code'],
 	['failed', 'new-commit', 'The reviewed commit is gone'],
+	['failed', 'no-connection', 'No connection'],
 	['failed', 'unexpected', 'The review failed']
 ] as const;
 
