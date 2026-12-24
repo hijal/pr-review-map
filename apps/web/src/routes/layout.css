@@ -1,11 +1,26 @@
 @import 'tailwindcss';
 
+/* Only the package's Bangla file, because other letters use the system font */
+@font-face {
+	font-family: 'Noto Sans Bengali Variable';
+	font-display: swap;
+	font-weight: 100 900;
+	src: url('@fontsource-variable/noto-sans-bengali/files/noto-sans-bengali-bengali-wght-normal.woff2')
+		format('woff2-variations');
+	unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+200C-200D, U+20B9, U+25CC;
+}
+
 @theme {
 	--color-surface: #ffffff;
 	--color-ink: #111111;
 	--color-muted: #595959;
 	--color-line: #d4d4d4;
 	--color-accent: #c8102e;
+	--color-code-comment: #595959;
+	--color-code-keyword: #1d4ed8;
+	--color-code-string: #166534;
+	--color-code-constant: #7e22ce;
+	--font-sans: ui-sans-serif, system-ui, 'Noto Sans Bengali Variable', sans-serif;
 }
 
 @layer base {
@@ -20,6 +35,10 @@
 			--color-muted: #ababab;
 			--color-line: #444444;
 			--color-accent: #ff6b7d;
+			--color-code-comment: #ababab;
+			--color-code-keyword: #93b4ff;
+			--color-code-string: #86d9a0;
+			--color-code-constant: #d3a6ff;
 		}
 	}
 

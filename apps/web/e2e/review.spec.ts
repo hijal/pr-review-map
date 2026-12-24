@@ -29,6 +29,11 @@ test('ticks, dismissals and notes are still there after a reload', async ({ page
 	await expect(page.getByLabel('Only you can see these')).toHaveValue('Ask about old links');
 });
 
+test('code has colours', async ({ page }) => {
+	const keyword = page.getByRole('article').locator('code span', { hasText: /^const$/ });
+	await expect(keyword.first()).toHaveClass('text-code-keyword');
+});
+
 test('filters stay in the address', async ({ page }) => {
 	await page.getByLabel('Severity').selectOption('High');
 	await expect(page).toHaveURL(/severity=high/);

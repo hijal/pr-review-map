@@ -36,10 +36,12 @@
 		"vitest": "^5.1.0"
 	},
 	"dependencies": {
+		"@fontsource-variable/noto-sans-bengali": "^5.3.1",
 		"@pr-review-map/collect": "workspace:*",
 		"@pr-review-map/core": "workspace:*",
 		"@pr-review-map/db": "workspace:*",
 		"@pr-review-map/review": "workspace:*",
-		"better-sqlite3": "^13.2.0"
+		"better-sqlite3": "^13.2.0",
+		"shiki": "^4.8.2"
 	}
 }

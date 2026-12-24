@@ -9,14 +9,15 @@
 	import Tests from '#lib/components/review/Tests.svelte';
 	import Tour from '#lib/components/review/Tour.svelte';
 	import Verdict from '#lib/components/review/Verdict.svelte';
+	import type { ReviewCode } from '#lib/code-tokens.ts';
 	import { fileButtonId } from '#lib/file-button-id.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { setReviewParams } from '#lib/url-params.ts';
 
 	// Without a state nothing can be saved, so the review is read-only
-	type Props = { reviewId: string; review: ReviewResult; state?: ReviewState };
+	type Props = { reviewId: string; review: ReviewResult; code: ReviewCode; state?: ReviewState };
 
-	let { reviewId, review, state: savedState }: Props = $props();
+	let { reviewId, review, code, state: savedState }: Props = $props();
 
 	let progress = $derived(savedState ?? { filesRead: [], dismissed: [], notes: '' });
 	// Kept apart so that ticking a file doesn't reset an unsaved note
@@ -78,6 +79,7 @@
 <Findings
 	{reviewId}
 	findings={review.findings}
+	{code}
 	dismissed={progress.dismissed}
 	onselectfile={showFile}
 	ondismiss={savedState && dismiss}

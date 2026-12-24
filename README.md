@@ -134,10 +134,6 @@ If your host lets you set headers, add `Content-Security-Policy: frame-ancestors
 
 Reviews are kept in `.pr-review-map` in your home folder. To use another folder, copy `.env.example` to `.env` and set `DATA_DIR`.
 
-## How it was built
-
-Claude Code wrote most of the code from my spec, one step at a time. I approved each plan and merged each pull request.
-
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). The included Bangla font, Noto Sans Bengali, is under the [SIL Open Font License](https://openfontlicense.org).
