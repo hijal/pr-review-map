@@ -11,12 +11,12 @@
 </script>
 
 <div>
-	<label for={id} class="mb-1 block text-sm font-medium">{label}</label>
+	<label for={id} class="mb-1.5 block text-sm font-medium text-ink">{label}</label>
 	<select
 		{id}
 		{value}
 		onchange={(event) => onchange(event.currentTarget.value)}
-		class="min-h-11 rounded border border-ink bg-surface px-3"
+		class="min-h-11 rounded-md border border-line bg-control px-3 text-sm font-medium text-ink shadow-2xs transition-colors hover:border-line-strong hover:bg-control-hover motion-reduce:transition-none"
 	>
 		{#each options as option (option.value)}
 			<option value={option.value}>{option.label}</option>

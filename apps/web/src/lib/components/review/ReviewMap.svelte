@@ -69,9 +69,9 @@
 </script>
 
 <Panel title={m.map_title()}>
-	<p class="mb-4">{m.map_help()}</p>
+	<p class="mb-4 text-sm text-muted">{m.map_help()}</p>
 
-	<div class="overflow-x-auto p-1">
+	<div class="overflow-x-auto rounded-md border border-line-subtle bg-subtle/50 p-3 sm:p-4">
 		<div bind:this={canvas} class="relative w-full md:w-fit md:min-w-full md:pb-5">
 			<svg aria-hidden="true" class="absolute inset-0 hidden size-full md:block">
 				<defs>
@@ -104,11 +104,15 @@
 				{/each}
 			</svg>
 
-			<div class="grid gap-6 md:auto-cols-[minmax(7rem,1fr)] md:grid-flow-col md:gap-x-14">
+			<div class="grid gap-6 md:auto-cols-[minmax(8rem,1fr)] md:grid-flow-col md:gap-x-14">
 				{#each review.layers as layer (layer.id)}
 					<div>
-						<h3 class="mb-3 text-sm font-bold wrap-anywhere">{layer.label}</h3>
-						<ul class="relative space-y-4">
+						<h3
+							class="mb-3 border-b border-line-subtle pb-1.5 text-xs font-semibold tracking-wider wrap-anywhere text-muted uppercase"
+						>
+							{layer.label}
+						</h3>
+						<ul class="relative space-y-3">
 							{#each review.nodes.filter((node) => node.layer === layer.id) as node (node.id)}
 								{const risk = $derived(nodeRisk(node.files))}
 								<li>
@@ -118,16 +122,25 @@
 										aria-controls={node.id === selected?.id ? detailsId : undefined}
 										onclick={() => select(node.id)}
 										class={[
-											'min-h-11 w-full cursor-pointer rounded border bg-surface p-3 text-left',
+											'min-h-11 w-full cursor-pointer rounded-md border bg-surface p-3 text-left shadow-2xs transition-colors motion-reduce:transition-none',
 											highlighted.includes(node.id)
-												? 'border-accent ring-2 ring-accent'
-												: 'border-ink'
+												? 'border-accent bg-accent-bg/35 ring-2 ring-accent/30'
+												: 'border-line hover:border-line-strong hover:bg-subtle/60'
 										]}
 									>
-										<span class="block font-medium wrap-anywhere">{node.label}</span>
+										<span class="block text-sm font-semibold wrap-anywhere text-ink">
+											{node.label}
+										</span>
 										{#if risk}
 											<span
-												class={['block text-sm', risk === 'high' ? 'text-accent' : 'text-muted']}
+												class={[
+													'mt-1 inline-block rounded-full border px-2 py-0.5 text-xs font-medium',
+													risk === 'high'
+														? 'border-accent-line bg-accent-bg text-accent'
+														: risk === 'medium'
+															? 'border-attention-line bg-attention-bg text-attention'
+															: 'border-line bg-subtle text-muted'
+												]}
 											>
 												{riskLabels[risk]()}
 											</span>
@@ -157,11 +170,11 @@
 	{/if}
 
 	{#if connections.length > 0}
-		<details class="mt-4">
-			<summary class="min-h-11 cursor-pointer py-3 font-medium">
+		<details class="mt-4 rounded-md border border-line bg-subtle/40 px-3.5">
+			<summary class="min-h-11 cursor-pointer py-3 text-sm font-medium text-ink">
 				{m.map_connections({ count: connections.length })}
 			</summary>
-			<ul class="space-y-1">
+			<ul class="space-y-1.5 border-t border-line-subtle py-3 text-sm text-muted">
 				{#each connections as connection, index (index)}
 					<li class="wrap-anywhere">{connection.text}</li>
 				{/each}

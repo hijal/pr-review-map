@@ -22,9 +22,9 @@
 
 <Panel title={m.usage_title()}>
 	{#if today.length > 0}
-		<ul class="space-y-1">
+		<ul class="divide-y divide-line-subtle rounded-md border border-line bg-subtle/40 text-sm">
 			{#each today as row (`${row.provider}/${row.model}`)}
-				<li class="wrap-anywhere">
+				<li class="px-3.5 py-2.5 wrap-anywhere text-ink">
 					{m.usage_row({
 						model: `${row.provider}, ${row.model}`,
 						requests: numberFormat.format(row.requests),
@@ -35,13 +35,13 @@
 			{/each}
 		</ul>
 	{:else}
-		<p>{m.usage_none()}</p>
+		<p class="text-sm text-muted">{m.usage_none()}</p>
 	{/if}
-	<p class="mt-2">
+	<p class="mt-3 text-sm font-medium text-ink">
 		{m.usage_month({
 			cost: costFormat.format(monthlyCost),
 			limit: costFormat.format(monthlyCostLimit)
 		})}
 	</p>
-	<p class="mt-1 text-sm">{m.usage_reset({ time: resetTime })}</p>
+	<p class="mt-1 text-xs text-muted">{m.usage_reset({ time: resetTime })}</p>
 </Panel>

@@ -69,17 +69,26 @@
 </script>
 
 <Panel title={m.tour_title()}>
-	<div aria-live={playing ? 'off' : 'polite'} class="wrap-anywhere">
-		<p class="text-sm text-muted">{m.tour_step({ step: index + 1, total: tour.length })}</p>
-		<h3 class="mt-1 font-bold">{step.title}</h3>
-		<p class="mt-2">{step.narration}</p>
+	<div
+		aria-live={playing ? 'off' : 'polite'}
+		class="rounded-md border border-line-subtle bg-subtle/50 p-4 wrap-anywhere"
+	>
+		<p
+			class="inline-flex items-center rounded-full border border-line bg-surface px-2.5 py-0.5 text-xs font-medium text-muted"
+		>
+			{m.tour_step({ step: index + 1, total: tour.length })}
+		</p>
+		<h3 class="mt-2.5 text-base font-semibold text-ink">{step.title}</h3>
+		<p class="mt-2 text-sm leading-relaxed text-ink">{step.narration}</p>
 		{#if boxes.length > 0}
-			<p class="mt-2 text-sm text-muted">{m.tour_boxes({ boxes: boxes.join(', ') })}</p>
+			<p class="mt-3 text-xs text-muted">{m.tour_boxes({ boxes: boxes.join(', ') })}</p>
 		{/if}
 	</div>
 
-	<div class="mt-4 flex flex-wrap items-end gap-3">
-		<Button onclick={playing ? pause : play}>{playing ? m.tour_pause() : m.tour_play()}</Button>
+	<div class="mt-4 flex flex-wrap items-end gap-2.5">
+		<Button variant={playing ? 'default' : 'primary'} onclick={playing ? pause : play}>
+			{playing ? m.tour_pause() : m.tour_play()}
+		</Button>
 		<Button onclick={() => goTo(index - 1)} disabled={index === 0}>{m.tour_back()}</Button>
 		<Button onclick={() => goTo(index + 1)} disabled={index === tour.length - 1}>
 			{m.tour_next()}
@@ -92,6 +101,6 @@
 		/>
 	</div>
 	{#if ready && !narrator.voice}
-		<p class="mt-3 text-sm">{m.tour_no_voice()}</p>
+		<p class="mt-3 text-xs text-muted">{m.tour_no_voice()}</p>
 	{/if}
 </Panel>

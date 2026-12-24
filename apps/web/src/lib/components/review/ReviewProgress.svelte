@@ -104,57 +104,92 @@
 		}
 		await invalidateAll();
 	}
+	const statusBanner = $derived.by(() => {
+		if (status === 'running') {
+			return 'border-link-line bg-link-bg';
+		}
+		if (status === 'paused') {
+			return 'border-attention-line bg-attention-bg';
+		}
+		if (status === 'failed') {
+			return 'border-accent-line bg-accent-bg';
+		}
+		return 'border-line bg-subtle';
+	});
 </script>
 
-<div role="status" class="mt-8 border-l-4 border-ink pl-4">
-	<h2 class="text-lg font-bold">{notice.title()}</h2>
-	<p class="mt-1">{notice.next()}</p>
-	{#if status === 'running' && step}
-		<p class="mt-1 font-medium">
-			{stepLabels[step]()}
-			{stepTotal > 1 ? m.step_part({ part: stepDone + 1, total: stepTotal }) : ''}
+<div class="mt-6 rounded-lg border border-line bg-surface p-5 shadow-2xs">
+	<div role="status" class={['rounded-md border px-4 py-3.5', statusBanner]}>
+		<h2 class="text-base font-semibold text-ink">{notice.title()}</h2>
+		<p class="mt-1 text-sm text-ink">{notice.next()}</p>
+		{#if status === 'running' && step}
+			<p
+				class="mt-2.5 inline-flex items-center rounded-full border border-link-line bg-surface px-3 py-0.5 text-xs font-semibold text-link"
+			>
+				{stepLabels[step]()}
+				{stepTotal > 1 ? m.step_part({ part: stepDone + 1, total: stepTotal }) : ''}
+			</p>
+		{/if}
+		{#if retryAt}
+			<p class="mt-2 text-xs font-medium text-muted">
+				{m.progress_retry_at({ time: timeFormat.format(retryAt) })}
+			</p>
+		{/if}
+	</div>
+
+	{#if provider && model}
+		<p class="mt-4 font-mono text-xs wrap-anywhere text-muted">
+			{m.progress_model({ provider, model })}
 		</p>
 	{/if}
-	{#if retryAt}
-		<p class="mt-1">{m.progress_retry_at({ time: timeFormat.format(retryAt) })}</p>
+
+	{#if estimate}
+		<div class="mt-4 rounded-md border border-line-subtle bg-subtle/60 p-3.5 text-sm">
+			{#if estimate.isLarge}
+				<p class="font-medium text-attention">
+					{m.progress_large({
+						files: numberFormat.format(estimate.files),
+						lines: numberFormat.format(estimate.lines)
+					})}
+				</p>
+			{/if}
+			<p class={[estimate.isLarge && 'mt-1.5', 'text-xs text-muted']}>
+				{m.progress_estimate({
+					requests: numberFormat.format(estimate.requests),
+					tokens: numberFormat.format(estimate.tokens)
+				})}
+				{estimate.cost === null
+					? m.progress_cost_unknown()
+					: m.progress_cost({ cost: costFormat.format(estimate.cost) })}
+			</p>
+		</div>
 	{/if}
-</div>
-{#if provider && model}
-	<p class="mt-4 text-sm wrap-anywhere text-muted">{m.progress_model({ provider, model })}</p>
-{/if}
-{#if estimate}
-	{#if estimate.isLarge}
-		<p class="mt-4">
-			{m.progress_large({
-				files: numberFormat.format(estimate.files),
-				lines: numberFormat.format(estimate.lines)
-			})}
+
+	{#if resumeFailed}
+		<p
+			role="alert"
+			class="mt-4 rounded-md border border-accent-line bg-accent-bg px-3.5 py-2.5 text-sm font-medium text-accent"
+		>
+			{m.progress_resume_failed()}
 		</p>
 	{/if}
-	<p class="mt-2 text-sm">
-		{m.progress_estimate({
-			requests: numberFormat.format(estimate.requests),
-			tokens: numberFormat.format(estimate.tokens)
-		})}
-		{estimate.cost === null
-			? m.progress_cost_unknown()
-			: m.progress_cost({ cost: costFormat.format(estimate.cost) })}
-	</p>
-{/if}
-{#if resumeFailed}
-	<p role="alert" class="mt-4 font-medium">{m.progress_resume_failed()}</p>
-{/if}
-{#if unfinished && !workerRunning}
-	<p role="alert" class="mt-4 font-medium">{m.worker_stopped()}</p>
-{/if}
-{#if problem === 'new-commit' && pullRequest}
-	<StartReview {pullRequest} label={m.version_review_newest()} />
-{/if}
-<div class="mt-6 flex flex-wrap gap-3">
-	{#if canResume}
-		<Button onclick={resume}>
-			{problem === 'too-large' ? m.progress_continue() : m.progress_try_again()}
-		</Button>
+	{#if unfinished && !workerRunning}
+		<p
+			role="alert"
+			class="mt-4 rounded-md border border-attention-line bg-attention-bg px-3.5 py-2.5 text-sm font-medium text-attention"
+		>
+			{m.worker_stopped()}
+		</p>
 	{/if}
-	<Button onclick={() => invalidateAll()}>{m.progress_refresh()}</Button>
+	{#if problem === 'new-commit' && pullRequest}
+		<StartReview {pullRequest} label={m.version_review_newest()} />
+	{/if}
+	<div class="mt-5 flex flex-wrap gap-2.5 border-t border-line-subtle pt-4">
+		{#if canResume}
+			<Button variant="primary" onclick={resume}>
+				{problem === 'too-large' ? m.progress_continue() : m.progress_try_again()}
+			</Button>
+		{/if}
+		<Button onclick={() => invalidateAll()}>{m.progress_refresh()}</Button>
+	</div>
 </div>

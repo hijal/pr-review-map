@@ -58,14 +58,23 @@
 	<Button onclick={run} disabled={checking}>
 		{checking ? m.checks_running() : m.checks_button()}
 	</Button>
-	<div role="status" class="mt-3">
+	<div role="status" class="mt-4">
 		{#if failed}
-			<p class="font-medium">{m.checks_failed()}</p>
+			<p
+				class="rounded-md border border-accent-line bg-accent-bg px-3.5 py-2.5 text-sm font-medium text-accent"
+			>
+				{m.checks_failed()}
+			</p>
 		{/if}
-		<ul class="space-y-1">
-			{#each rows as { label, result } (label)}
-				<li class="wrap-anywhere">{label}: <strong>{result}</strong></li>
-			{/each}
-		</ul>
+		{#if rows.length > 0}
+			<ul class="divide-y divide-line-subtle rounded-md border border-line bg-subtle/40 text-sm">
+				{#each rows as { label, result } (label)}
+					<li class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 wrap-anywhere">
+						<span class="text-muted">{label}</span>
+						<strong class="font-semibold text-ink">{result}</strong>
+					</li>
+				{/each}
+			</ul>
+		{/if}
 	</div>
 </Panel>

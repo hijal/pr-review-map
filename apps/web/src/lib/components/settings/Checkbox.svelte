@@ -6,16 +6,16 @@
 </script>
 
 <div>
-	<label class="flex min-h-11 items-center gap-3 font-medium">
+	<label class="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm font-medium text-ink">
 		<input
 			type="checkbox"
 			aria-describedby={help ? id : undefined}
 			bind:checked
-			class="size-5 shrink-0 accent-ink"
+			class="size-4 shrink-0 accent-link"
 		/>
 		{label}
 	</label>
 	{#if help}
-		<p {id} class="text-sm">{help}</p>
+		<p {id} class="text-xs text-muted">{help}</p>
 	{/if}
 </div>

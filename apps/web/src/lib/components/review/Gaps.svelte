@@ -9,7 +9,7 @@
 
 <Panel title={m.gaps_title()}>
 	{#if gaps.inPr.length + gaps.inReview.length === 0}
-		<p>{m.gaps_none()}</p>
+		<p class="text-sm text-muted">{m.gaps_none()}</p>
 	{/if}
 	<TextList title={m.gaps_in_pr()} items={gaps.inPr} />
 	<TextList title={m.gaps_in_review()} items={gaps.inReview} />

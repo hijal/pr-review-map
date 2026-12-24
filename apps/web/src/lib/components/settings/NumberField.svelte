@@ -11,17 +11,17 @@
 </script>
 
 <div>
-	<label for={id} class="mb-1 block text-sm font-medium">{label}</label>
+	<label for={id} class="mb-1.5 block text-sm font-medium text-ink">{label}</label>
 	<input
 		{id}
 		type="number"
 		min="1"
 		aria-describedby={help ? `${id}-help` : undefined}
 		bind:value
-		class="min-h-11 w-full rounded border border-ink px-3"
+		class="min-h-11 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink shadow-2xs hover:border-line-strong"
 		{...rest}
 	/>
 	{#if help}
-		<p id="{id}-help" class="mt-1 text-sm">{help}</p>
+		<p id="{id}-help" class="mt-1 text-xs text-muted">{help}</p>
 	{/if}
 </div>

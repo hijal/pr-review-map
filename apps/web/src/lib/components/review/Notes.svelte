@@ -19,15 +19,18 @@
 
 <Panel title={m.notes_title()}>
 	<form onsubmit={submit}>
-		<label for={id} class="mb-1 block text-sm font-medium">{m.notes_label()}</label>
+		<label for={id} class="mb-1.5 block text-sm font-medium text-ink">{m.notes_label()}</label>
 		<textarea
 			{id}
 			rows="4"
 			maxlength={MAX_LENGTH}
 			bind:value={draft}
 			oninput={() => (saved = false)}
-			class="mb-3 w-full rounded border border-ink p-3"></textarea>
-		<Button type="submit">{m.notes_save()}</Button>
-		<p role="status" class="mt-2 text-sm">{saved ? m.notes_saved() : ''}</p>
+			class="mb-3 w-full rounded-md border border-line bg-surface p-3 text-sm text-ink shadow-2xs hover:border-line-strong"
+		></textarea>
+		<div class="flex flex-wrap items-center gap-3">
+			<Button type="submit" variant="primary">{m.notes_save()}</Button>
+			<p role="status" class="text-sm font-medium text-success">{saved ? m.notes_saved() : ''}</p>
+		</div>
 	</form>
 </Panel>

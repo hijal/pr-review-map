@@ -8,7 +8,7 @@
 </script>
 
 <div>
-	<label for={id} class="mb-1 block text-sm font-medium">{label}</label>
+	<label for={id} class="mb-1.5 block text-sm font-medium text-ink">{label}</label>
 	<input
 		{id}
 		type="text"
@@ -16,7 +16,7 @@
 		spellcheck="false"
 		autocomplete="off"
 		bind:value
-		class="min-h-11 w-full rounded border border-ink px-3"
+		class="min-h-11 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink shadow-2xs hover:border-line-strong"
 		{...rest}
 	/>
 </div>

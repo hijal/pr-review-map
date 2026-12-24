@@ -11,9 +11,12 @@
 	};
 </script>
 
-<figure class="mt-3">
-	<figcaption class="mb-1 text-sm font-medium">{label}</figcaption>
-	<pre class="rounded border border-line p-3 text-sm wrap-anywhere whitespace-pre-wrap"><code
+<figure class="mt-3 overflow-hidden rounded-md border border-line bg-surface">
+	<figcaption class="border-b border-line bg-subtle px-3 py-1.5 text-xs font-medium text-muted">
+		{label}
+	</figcaption>
+	<pre
+		class="overflow-x-auto bg-subtle/40 p-3 font-mono text-sm leading-relaxed wrap-anywhere whitespace-pre-wrap"><code
 			>{#each tokens ?? [{ text: code }] as { text, color }, index (index)}{#if color}<span
 						class={colors[color]}>{text}</span
 					>{:else}{text}{/if}{/each}</code
