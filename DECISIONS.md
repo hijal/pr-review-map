@@ -74,7 +74,7 @@ Git only says which lines changed. The lines themselves come from the same reade
 
 ## Every error says what to do next
 
-A busy model, a reached limit, a wrong key and ended free use look alike as status codes, so the adapters read the error itself. Waiting for a known reset doesn't count as a failed attempt. A busy model does, because failed requests also use up the free daily limit.
+A busy model, a reached limit, a wrong key and ended free use look alike as status codes, so the adapters read the error itself. Waiting for a known reset doesn't count as a failed attempt. A limit that ends within a minute is waited out in place, because stopping would start the same step again. A busy model does, because failed requests also use up the free daily limit.
 
 ## Finished groups are saved
 

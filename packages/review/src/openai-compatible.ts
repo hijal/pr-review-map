@@ -48,7 +48,7 @@ export function createOpenAiCompatibleModel(
 			return {
 				send: async (input, { allowTools }) => {
 					messages.push(...input.map(toMessage));
-					meter.beforeRequest();
+					await meter.beforeRequest();
 					const answer = await sendJson(`${baseUrl}/chat/completions`, {
 						headers: { authorization: `Bearer ${apiKey}` },
 						body: {

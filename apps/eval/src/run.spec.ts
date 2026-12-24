@@ -72,21 +72,24 @@ function createModel(replies: object[], meter: Meter): ReviewModel {
 		provider: 'p',
 		model: 'm',
 		startChat: () => ({
-			send: () => {
-				meter.beforeRequest();
+			send: async () => {
+				await meter.beforeRequest();
 				const reply = replies.shift();
 				if (!reply) {
-					return Promise.reject(new Error('Daily limit'));
+					throw new Error('Daily limit');
 				}
 				meter.afterRequest({ tokens: 10, cost: 0 });
-				return Promise.resolve({ text: JSON.stringify(reply), toolCalls: [] });
+				return { text: JSON.stringify(reply), toolCalls: [] };
 			}
 		})
 	};
 }
 
 function start(open: OpenRun, replies: object[], isApproved = true) {
-	const meter = countUsage({ beforeRequest: () => undefined, afterRequest: () => undefined }, open);
+	const meter = countUsage(
+		{ beforeRequest: () => Promise.resolve(), afterRequest: () => undefined },
+		open
+	);
 	const reviewer = { model: createModel(replies, meter), canUseTools: false };
 	return runExample({
 		example,

@@ -46,8 +46,8 @@ export type OpenRun = ReturnType<typeof openRun>;
 
 export function countUsage(meter: Meter, { run, save }: OpenRun): Meter {
 	return {
-		beforeRequest: () => {
-			meter.beforeRequest();
+		beforeRequest: async () => {
+			await meter.beforeRequest();
 			run.requests++;
 			save();
 		},

@@ -43,7 +43,7 @@ export function createGeminiModel(
 			return {
 				send: async (input, { allowTools }) => {
 					history.push(...input.map(toStep));
-					meter.beforeRequest();
+					await meter.beforeRequest();
 					const answer = await sendJson(`${GEMINI_URL}/interactions`, {
 						headers: { 'x-goog-api-key': apiKey },
 						body: {
