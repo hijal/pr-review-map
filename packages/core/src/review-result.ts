@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { RISKS } from './risk.ts';
+import { FINDING_TYPES } from './finding-types.ts';
 
 export const SCHEMA_VERSION = 2;
 
@@ -34,7 +35,7 @@ const file = z.object({
 const finding = z.object({
 	id: requiredText,
 	severity: risk,
-	type: z.enum(['security', 'correctness', 'tests', 'upkeep']),
+	type: z.enum(FINDING_TYPES),
 	title: requiredText,
 	detail: text,
 	path: requiredText,

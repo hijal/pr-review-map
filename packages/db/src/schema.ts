@@ -27,3 +27,12 @@ export const reviews = sqliteTable(
 	},
 	(table) => [index('reviews_created_at').on(table.createdAt)]
 );
+
+export const reviewState = sqliteTable('review_state', {
+	reviewId: text('review_id')
+		.primaryKey()
+		.references(() => reviews.id, { onDelete: 'cascade' }),
+	filesRead: text('files_read', { mode: 'json' }).$type<string[]>().notNull(),
+	dismissed: text({ mode: 'json' }).$type<string[]>().notNull(),
+	notes: text().notNull()
+});

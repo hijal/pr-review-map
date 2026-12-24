@@ -1,12 +1,16 @@
 import { randomUUID } from 'node:crypto';
-import type { ReviewResult } from '@pr-review-map/core';
+import type { ReviewResult, ReviewState, ReviewStatePatch } from '@pr-review-map/core';
 import { desc, eq, or, sql } from 'drizzle-orm';
 import type { Database } from './client.ts';
-import { reviews } from './schema.ts';
+import { reviews, reviewState } from './schema.ts';
 
 export type ReviewSummary = ReturnType<typeof listReviews>[number];
 
-export function importReview(db: Database, review: ReviewResult) {
+export function importReview(
+	db: Database,
+	review: ReviewResult,
+	source: 'skill' | 'example' = 'skill'
+) {
 	const id = randomUUID();
 	const now = new Date();
 	db.insert(reviews)
@@ -17,7 +21,7 @@ export function importReview(db: Database, review: ReviewResult) {
 			title: review.pr.title,
 			base: review.pr.base,
 			head: review.pr.head,
-			source: 'skill',
+			source,
 			status: 'ready',
 			result: review,
 			language: review.language,
@@ -59,4 +63,67 @@ export function listReviews(
 
 export function deleteReview(db: Database, id: string) {
 	return db.delete(reviews).where(eq(reviews.id, id)).run().changes > 0;
+}
+
+export function findExampleId(db: Database) {
+	return db.select({ id: reviews.id }).from(reviews).where(eq(reviews.source, 'example')).get()?.id;
+}
+
+export function getReview(db: Pick<Database, 'select'>, id: string) {
+	const row = db
+		.select({ result: reviews.result, state: reviewState })
+		.from(reviews)
+		.leftJoin(reviewState, eq(reviewState.reviewId, reviews.id))
+		.where(eq(reviews.id, id))
+		.get();
+	if (!row?.result) {
+		return undefined;
+	}
+
+	const state: ReviewState = {
+		filesRead: row.state?.filesRead ?? [],
+		dismissed: row.state?.dismissed ?? [],
+		notes: row.state?.notes ?? ''
+	};
+	return { result: row.result, state };
+}
+
+export function updateReviewState(
+	db: Database,
+	id: string,
+	patch: ReviewStatePatch
+): 'updated' | 'not-found' | 'unknown-item' {
+	return db.transaction((tx) => {
+		const review = getReview(tx, id);
+		if (!review) {
+			return 'not-found';
+		}
+
+		const { filesRead = {}, dismissed = {} } = patch;
+		const paths = new Set(review.result.files.map((file) => file.path));
+		const findingIds = new Set(review.result.findings.map((finding) => finding.id));
+		if (
+			Object.keys(filesRead).some((path) => !paths.has(path)) ||
+			Object.keys(dismissed).some((findingId) => !findingIds.has(findingId))
+		) {
+			return 'unknown-item';
+		}
+
+		const state: ReviewState = {
+			filesRead: applyTicks(review.state.filesRead, filesRead),
+			dismissed: applyTicks(review.state.dismissed, dismissed),
+			notes: patch.notes ?? review.state.notes
+		};
+		tx.insert(reviewState)
+			.values({ reviewId: id, ...state })
+			.onConflictDoUpdate({ target: reviewState.reviewId, set: state })
+			.run();
+		return 'updated';
+	});
+}
+
+function applyTicks(current: string[], changes: Record<string, boolean>) {
+	const kept = current.filter((item) => !(item in changes));
+	const added = Object.keys(changes).filter((item) => changes[item]);
+	return [...kept, ...added];
 }

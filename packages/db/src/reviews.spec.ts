@@ -5,7 +5,13 @@ import { ReviewResult } from '@pr-review-map/core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { openDatabase, type Database } from './client.ts';
 import { runMigrations } from './migrations.ts';
-import { deleteReview, importReview, listReviews } from './reviews.ts';
+import {
+	deleteReview,
+	getReview,
+	importReview,
+	listReviews,
+	updateReviewState
+} from './reviews.ts';
 
 const example = ReviewResult.parse(
 	JSON.parse(
@@ -50,6 +56,34 @@ describe('reviews', () => {
 		const id = importReview(db, example);
 		expect(deleteReview(db, id)).toBe(true);
 		expect(deleteReview(db, id)).toBe(false);
+	});
+
+	it('remembers ticks, dismissals and notes', () => {
+		const id = importReview(db, example);
+		const [first, second] = example.files.map((file) => file.path);
+		updateReviewState(db, id, { filesRead: { [first]: true, [second]: true } });
+		updateReviewState(db, id, { filesRead: { [first]: false }, dismissed: { 'photo-path': true } });
+		updateReviewState(db, id, { notes: 'Ask about old links' });
+		expect(getReview(db, id)?.state).toEqual({
+			filesRead: [second],
+			dismissed: ['photo-path'],
+			notes: 'Ask about old links'
+		});
+	});
+
+	it('refuses ticks for files and findings that are not in the review', () => {
+		const id = importReview(db, example);
+		expect(updateReviewState(db, id, { filesRead: { 'nope.ts': true } })).toBe('unknown-item');
+		expect(updateReviewState(db, id, { dismissed: { nope: true } })).toBe('unknown-item');
+		expect(updateReviewState(db, 'nope', {})).toBe('not-found');
+	});
+
+	it('deletes the state with the review', () => {
+		const id = importReview(db, example);
+		updateReviewState(db, id, { notes: 'x' });
+		deleteReview(db, id);
+		expect(getReview(db, id)).toBeUndefined();
+		expect(db.$client.prepare('select count(*) as n from review_state').get()).toEqual({ n: 0 });
 	});
 
 	it('refuses a relative data folder', () => {
