@@ -24,7 +24,7 @@ describe('hideSecrets', () => {
 		['+DB_PASSWORD=s3cretValue', '+DB_PASSWORD=[hidden]'],
 		['  client_secret: a1b2c3d4e5', '  client_secret: [hidden]'],
 		['postgres://app:hunter2@db/main', 'postgres://app:[hidden]@db/main'],
-		['Authorization: Bearer abcdefghijklmnop1234', 'Authorization: Bearer [hidden]'],
+		[`Authorization: Bearer ${'a1'.repeat(10)}`, 'Authorization: Bearer [hidden]'],
 		[`see ghp_${'a1'.repeat(18)} here`, 'see [hidden] here']
 	])('hides the value in %s', (text, expected) => {
 		expect(hideSecrets(text)).toBe(expected);
