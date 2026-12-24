@@ -45,7 +45,8 @@ export type AnalyzeOptions = {
 	isSizeConfirmed: boolean;
 	steps: SavedSteps;
 	getUsage: () => { requests: number; tokens: number };
-	onEstimate: (estimate: ReviewEstimate) => void;
+	// No AI request is sent before this ends
+	onEstimate: (estimate: ReviewEstimate) => void | Promise<void>;
 	onProgress: (progress: ReviewProgress) => void;
 };
 
@@ -66,7 +67,7 @@ export async function analyzeChange(options: AnalyzeOptions): Promise<ReviewResu
 		analyzer,
 		verifier
 	});
-	options.onEstimate(estimate);
+	await options.onEstimate(estimate);
 	if (!options.isSizeConfirmed && needsConfirmation(estimate, settings)) {
 		throw new ModelError('too-large', 'The review needs more than the limits allow');
 	}

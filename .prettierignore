@@ -9,3 +9,6 @@ bun.lockb
 apps/web/static/
 docs/spec.md
 CLAUDE.md
+# Written by pnpm eval
+evals/README.md
+evals/results.json

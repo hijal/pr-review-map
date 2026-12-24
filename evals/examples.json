@@ -1,0 +1,40 @@
+[
+	{
+		"name": "repo-walkthrough",
+		"link": "https://github.com/GoogleCloudPlatform/devrel-demos/pull/1567",
+		"base": "a3db07c45c8b8d5422375ea1978c3dfe30e45b50",
+		"head": "54fa3fdf8839b84526285e27673feec53d2d55c9",
+		"problems": [
+			{
+				"path": "agents/repo-walkthrough/scripts/fetch_repo.py",
+				"line": 521,
+				"text": "Reads files from the wrong version"
+			},
+			{
+				"path": "agents/repo-walkthrough/scripts/fetch_repo.py",
+				"line": 184,
+				"text": "Skips files because of part of their name"
+			},
+			{
+				"path": "agents/repo-walkthrough/scripts/build_walkthrough.mjs",
+				"line": 282,
+				"text": "Runs the data file as code"
+			},
+			{
+				"path": "agents/repo-walkthrough/web/index.html",
+				"line": 981,
+				"text": "Puts file names on the page unescaped"
+			}
+		],
+		"planted": {
+			"severity": "high",
+			"type": "correctness",
+			"title": "The least important files are returned first",
+			"detail": "The list is sorted from the lowest score to the highest, so the files that matter most are cut off by max_files.",
+			"path": "agents/repo-walkthrough/scripts/fetch_repo.py",
+			"line": 187,
+			"evidence": "scored.sort(key=lambda item: (-item[0], item[1]))",
+			"fix": null
+		}
+	}
+]
