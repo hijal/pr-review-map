@@ -23,6 +23,8 @@ export type ReviewModel = {
 	startChat: (options: ChatOptions) => Chat;
 };
 
+export type Reviewer = { model: ReviewModel; canUseTools: boolean };
+
 export type Usage = { tokens: number; cost: number };
 
 export type Meter = {

@@ -72,7 +72,7 @@ export async function ask<T extends z.ZodType>(options: AskOptions<T>) {
 				return {
 					answer: parsed.answer,
 					readPaths: [...readPaths],
-					isReadLimitReached: reads >= maxReads
+					isReadLimitReached: fileReader !== undefined && reads >= maxReads
 				};
 			}
 			problem = parsed.problem;

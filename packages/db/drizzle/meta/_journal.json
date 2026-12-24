@@ -29,6 +29,13 @@
 			"when": 1798112754490,
 			"tag": "0003_ai_review",
 			"breakpoints": true
+		},
+		{
+			"idx": 4,
+			"version": "6",
+			"when": 1798114934862,
+			"tag": "0004_related_verifier_progress",
+			"breakpoints": true
 		}
 	]
 }

@@ -1,6 +1,7 @@
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { ReviewResult } from '@pr-review-map/core';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { openDatabase, type Database } from './client.ts';
 import {
@@ -17,7 +18,8 @@ import {
 	type Job
 } from './jobs.ts';
 import { runMigrations } from './migrations.ts';
-import { deleteOldReviews, getReview } from './reviews.ts';
+import { deleteOldReviews, findSameReview, getReview, importReview } from './reviews.ts';
+import { getPrCheck, savePrCheck } from './pr-checks.ts';
 
 const start = new Date('2026-01-01T00:00:00Z');
 const after = (seconds: number) => new Date(start.getTime() + seconds * 1000);
@@ -131,4 +133,48 @@ it('deletes only old reviews that have ended', () => {
 	finishJob(db, claim('one', start), { problem: 'no-access', status: 'failed' });
 	expect(deleteOldReviews(db, 30, later)).toBe(0);
 	expect(deleteOldReviews(db, 7, later)).toBe(1);
+});
+
+it('finds a finished review of the same change only', () => {
+	const result = ReviewResult.parse(
+		JSON.parse(
+			readFileSync(new URL('../../../examples/parcel-tracker.review.json', import.meta.url), 'utf8')
+		)
+	);
+	const details = {
+		repo: 'a/b',
+		number: 2,
+		base: 'base',
+		head: 'head',
+		language: 'en',
+		provider: 'gemini',
+		model: 'm',
+		verifierProvider: 'gemini',
+		verifierModel: 'm',
+		guidanceId: ''
+	};
+	finishJob(db, claim('one', start), { problem: 'no-access', status: 'failed' });
+	importReview(db, result);
+	const same = addReview(db, { ...details, title: 'PR' }, start);
+	expect(findSameReview(db, details, result.promptVersion)).toBeUndefined();
+
+	finishJob(db, claim('one', start), { result });
+	expect(findSameReview(db, details, result.promptVersion)).toBe(same);
+	expect(findSameReview(db, details, 'other')).toBeUndefined();
+	for (const change of [{ head: 'new' }, { guidanceId: 'x' }, { verifierModel: 'n' }]) {
+		expect(findSameReview(db, { ...details, ...change }, result.promptVersion)).toBeUndefined();
+	}
+});
+
+it('keeps only the last check for new commits', () => {
+	const check = { repo: 'a/b', number: 1, head: 'old', etag: null, checkedAt: start };
+	savePrCheck(db, check);
+	savePrCheck(db, { ...check, head: 'new', etag: 'e', checkedAt: after(1) });
+	expect(getPrCheck(db, 'a/b', 1)).toEqual({
+		...check,
+		head: 'new',
+		etag: 'e',
+		checkedAt: after(1)
+	});
+	expect(getPrCheck(db, 'a/b', 2)).toBeUndefined();
 });

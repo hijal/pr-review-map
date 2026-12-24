@@ -1,5 +1,5 @@
 import { GEMINI, isFreeModel, type ReviewEstimate, type Settings } from '@pr-review-map/core';
-import type { ReviewModel } from './model.ts';
+import type { Reviewer } from './model.ts';
 import type { PreparedFile } from './prepare-files.ts';
 import { getGeminiCost } from './prices.ts';
 
@@ -11,26 +11,36 @@ type SizeInput = {
 	files: { added: number; deleted: number }[];
 	groups: PreparedFile[][];
 	settings: Settings;
-	model: Pick<ReviewModel, 'provider' | 'model'>;
-	canUseTools: boolean;
+	relatedChars: number;
+	analyzer: Reviewer;
+	verifier: Reviewer;
 };
 
 // Requests are the most it can take, with every allowed file-reader call
 export function estimateReview(input: SizeInput): ReviewEstimate {
-	const { files, groups, settings, model, canUseTools } = input;
+	const { files, groups, settings, relatedChars, analyzer, verifier } = input;
 	const { limits } = settings;
 	const lines = files.reduce((sum, file) => sum + file.added + file.deleted, 0);
-	const chars = groups.flat().reduce((sum, { text }) => sum + text.length, 0);
-	const steps = groups.length + 1;
-
-	const inputTokens = Math.ceil(chars / CHARS_PER_TOKEN) + steps * INSTRUCTION_TOKENS;
-	const outputTokens = steps * ANSWER_TOKENS;
+	const chars = groups.flat().reduce((sum, { text }) => sum + text.length, relatedChars);
+	const readTokens = Math.ceil(chars / CHARS_PER_TOKEN);
+	// Every group, then how they connect, then the map
+	const steps = groups.length + 2;
+	const analyzing = {
+		input: readTokens + steps * INSTRUCTION_TOKENS,
+		output: steps * ANSWER_TOKENS
+	};
+	const verifying = { input: readTokens + INSTRUCTION_TOKENS, output: ANSWER_TOKENS };
+	const costs = [
+		getCost(analyzer.model, settings, analyzing),
+		getCost(verifier.model, settings, verifying)
+	];
+	const countReads = ({ canUseTools }: Reviewer) => (canUseTools ? limits.fileReads : 0);
 	return {
 		files: files.length,
 		lines,
-		requests: steps * (canUseTools ? 1 + limits.fileReads : 1),
-		tokens: inputTokens + outputTokens,
-		cost: getCost(model, settings, inputTokens, outputTokens),
+		requests: steps + (steps - 1) * countReads(analyzer) + 1 + countReads(verifier),
+		tokens: analyzing.input + analyzing.output + verifying.input + verifying.output,
+		cost: costs.reduce((sum, cost) => (sum === null || cost === null ? null : sum + cost), 0),
 		isLarge: files.length > limits.largeFiles || lines > limits.largeLines
 	};
 }
@@ -44,7 +54,11 @@ export function needsConfirmation(estimate: ReviewEstimate, { limits }: Settings
 	);
 }
 
-function getCost(model: SizeInput['model'], settings: Settings, input: number, output: number) {
+function getCost(
+	model: Reviewer['model'],
+	settings: Settings,
+	{ input, output }: { input: number; output: number }
+) {
 	if (isFreeModel(model, settings)) {
 		return 0;
 	}

@@ -79,3 +79,27 @@ Each group of files is saved as soon as its review is done and deleted when the 
 ## Keys stay in .env
 
 The settings store only the name of a key's variable. That name must end in `_API_KEY`, so a typing mistake can't send the GitHub token to an AI provider.
+
+## A second AI call checks the findings
+
+The reviewer can be sure and still wrong. The verifier starts without the first conversation and is asked to disprove each finding, which works better than asking a model to doubt itself. Only confirmed findings are shown. Uncertain ones are listed under gaps, and a missing answer counts as uncertain. It can be a different model.
+
+## Code finds the callers, not the AI
+
+Some models never use the file reader, so they miss code that a change breaks elsewhere. The app takes the names of the changed functions, looks for them in unchanged code and shows the matching lines to the reviewer. This costs no AI requests. It matches names, not meaning, so it skips very common ones and may show an unrelated function with the same name.
+
+## The headline is written after the check
+
+The title and reason come with the map, once wrong findings are gone. Otherwise the headline could warn about a problem that was dropped. A map that points to missing files or boxes is sent back once. If it is still wrong, the review is saved without a map.
+
+## A review keeps its commit
+
+Commits are fetched by id, so a push during a review changes nothing. The page then says that the review is out of date. GitHub is asked at most once every five minutes, with an ETag, and the saved review opens without internet.
+
+## The same review isn't paid for twice
+
+A finished review is opened again when the commits, `REVIEW.md`, language, prompts and both models are the same. "Review again" makes a new one.
+
+## Progress is read from the database
+
+The worker is a separate process, so the server looks for changes every second and sends them as server-sent events. If the connection drops, the page checks every three seconds.

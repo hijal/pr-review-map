@@ -1,5 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import type { ReviewEstimate, ReviewProblem, ReviewResult } from '@pr-review-map/core';
+import type {
+	ReviewEstimate,
+	ReviewProblem,
+	ReviewProgress,
+	ReviewResult
+} from '@pr-review-map/core';
 import { and, asc, eq, isNull, lt, lte, or } from 'drizzle-orm';
 import type { Database } from './client.ts';
 import { jobs, reviews, reviewSteps, worker } from './schema.ts';
@@ -12,7 +17,17 @@ const WORKER_ROW = 1;
 
 export type NewReviewDetails = Pick<
 	typeof reviews.$inferInsert,
-	'repo' | 'number' | 'title' | 'base' | 'head' | 'language' | 'provider' | 'model'
+	| 'repo'
+	| 'number'
+	| 'title'
+	| 'base'
+	| 'head'
+	| 'language'
+	| 'provider'
+	| 'model'
+	| 'verifierProvider'
+	| 'verifierModel'
+	| 'guidanceId'
 >;
 
 export type Job = NonNullable<ReturnType<typeof claimJob>>;
@@ -86,8 +101,11 @@ export function renewLease(db: Database, job: Job, now = new Date()) {
 	return db.update(jobs).set({ lockedUntil }).where(ownedBy(job)).run().changes > 0;
 }
 
-export function saveStep(db: Database, job: Job, step: string) {
-	db.update(reviews).set({ step }).where(eq(reviews.id, job.review.id)).run();
+export function saveProgress(db: Database, job: Job, { step, done, total }: ReviewProgress) {
+	db.update(reviews)
+		.set({ step, stepDone: done, stepTotal: total })
+		.where(eq(reviews.id, job.review.id))
+		.run();
 }
 
 export function saveEstimate(db: Database, job: Job, estimate: ReviewEstimate) {

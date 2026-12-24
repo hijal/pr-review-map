@@ -1,7 +1,7 @@
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { GitHubLimitError, NoAccessError } from '@pr-review-map/collect';
+import { GitHubLimitError, MissingCommitError, NoAccessError } from '@pr-review-map/collect';
 import { addReview, claimJob, getReview, openDatabase, type Database } from '@pr-review-map/db';
 import { runMigrations } from '@pr-review-map/db/migrations';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -47,6 +47,14 @@ it('stops when the repository cannot be read', async () => {
 	expect(await runWithError(new NoAccessError())).toMatchObject({
 		status: 'failed',
 		error: 'no-access',
+		retryAt: null
+	});
+});
+
+it('stops when the commit was replaced', async () => {
+	expect(await runWithError(new MissingCommitError())).toMatchObject({
+		status: 'failed',
+		error: 'new-commit',
 		retryAt: null
 	});
 });

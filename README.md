@@ -2,7 +2,7 @@
 
 Paste a GitHub pull request link and get an interactive review: a verdict, a map of the files, a spoken tour and findings with evidence. It runs on your own computer, and you make the final decision.
 
-This is work in progress. So far you can import a `review.json` file and read the review: the verdict, a map of the change, a guided tour, the findings and a file checklist that remembers what you have read. The home page has an example to try. You can also paste a pull request link and let an AI model of your choice review it. The map and tour of these reviews, and a second AI that checks the findings, aren't built yet.
+This is work in progress. So far you can import a `review.json` file and read the review: the verdict, a map of the change, a guided tour, the findings and a file checklist that remembers what you have read. The home page has an example to try. You can also paste a pull request link and let an AI model of your choice review it. A second AI call then tries to disprove each finding, and only the confirmed ones are shown.
 
 ## Setup
 
@@ -25,6 +25,7 @@ Reviews need one AI key. Everything else works without it.
 
 1. Copy `.env.example` to `.env` and fill in `GEMINI_API_KEY`, `OPENROUTER_API_KEY` or both.
 2. Start the app again, open Settings and choose a provider and a model.
+   Any other provider with an OpenAI-compatible API works too: add its address and the name of its key variable under "Other providers".
 3. Use "Test this model" before you trust it. The test sends a small made-up change, never your code.
 
 Private repositories go only to a paid Gemini key or to a provider you have approved in the settings, and the app asks first. They are never sent to OpenRouter. Free models are often busy. The app then keeps the finished work and tries again a few times.

@@ -11,9 +11,10 @@ import {
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { withCollectedChange, type CollectedChange } from './collect.ts';
+import { MissingCommitError, withCollectedChange, type CollectedChange } from './collect.ts';
 
 const PASSWORD = 'dummy-pass-123';
+const CALLER = "import './old-caller.ts';\nsaveNote(text, name);\n";
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `line ${i}\n`).join('');
 
 let root: string;
@@ -51,6 +52,10 @@ beforeAll(() => {
 	write('gone.ts', lines(3));
 	write('changed.ts', lines(5));
 	write('untouched.ts', 'export {};\n');
+	write('caller.ts', CALLER);
+	write('other.ts', 'saveNotes();\n');
+	write('node_modules/x/index.js', 'saveNote();\n');
+	write('notes.md', 'saveNote\n');
 	base = commit('base');
 
 	git('checkout', '-q', '--detach');
@@ -63,7 +68,8 @@ beforeAll(() => {
 	write('.env', `PASSWORD=${PASSWORD}\n`);
 	symlinkSync('/etc/passwd', path.join(repo, 'link'));
 	head = commit('change');
-	git('update-ref', 'refs/pull/7/head', head);
+	write('changed.ts', 'pushed later\n');
+	git('update-ref', 'refs/pull/7/head', commit('newer commit'));
 
 	git('checkout', '-q', 'main');
 	write('only-on-main.ts', 'later\n');
@@ -78,7 +84,6 @@ function collect<T>(work: (change: CollectedChange) => Promise<T>, overrides = {
 	return withCollectedChange(
 		{
 			repoUrl: `file://${repo}`,
-			number: 7,
 			base,
 			head,
 			tempRoot: path.join(root, 'temp'),
@@ -157,9 +162,24 @@ describe('withCollectedChange', () => {
 		});
 	});
 
+	it('says when the commit no longer exists', async () => {
+		await expect(collect(() => Promise.resolve(), { head: '1'.repeat(40) })).rejects.toBeInstanceOf(
+			MissingCommitError
+		);
+	});
+
 	it('removes the temporary folder, also after a failure', async () => {
 		await expect(collect(() => Promise.reject(new Error('stop')))).rejects.toThrow('stop');
 		expect(readdirSync(path.join(root, 'temp'))).toEqual([]);
+	});
+
+	it('finds unchanged code files that use a name', async () => {
+		await collect(async ({ findUses }) => {
+			expect(await findUses(['saveNote', 'old-caller'])).toEqual({
+				files: [{ path: 'caller.ts', names: ['saveNote', 'old-caller'], text: CALLER }],
+				isPartial: false
+			});
+		});
 	});
 
 	it('refuses a commit id that looks like an option', async () => {

@@ -30,14 +30,21 @@ export class Git {
 		this.#env = createEnv(config);
 	}
 
-	async run(args: string[], maxBytes = MAX_OUTPUT_BYTES) {
-		const { stdout } = await run('git', args, {
+	async run(args: string[], input?: string) {
+		const running = run('git', args, {
 			cwd: this.#folder,
 			env: this.#env,
 			encoding: 'buffer',
 			timeout: TIMEOUT_MS,
-			maxBuffer: maxBytes
+			maxBuffer: MAX_OUTPUT_BYTES
 		});
+		if (input !== undefined) {
+			const { stdin } = running.child;
+			// When git stops early, its exit code already says so
+			stdin?.on('error', () => undefined);
+			stdin?.end(input);
+		}
+		const { stdout } = await running;
 		return stdout;
 	}
 }

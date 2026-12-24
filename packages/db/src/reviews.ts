@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { ReviewResult, ReviewState, ReviewStatePatch } from '@pr-review-map/core';
 import { and, desc, eq, inArray, lt, ne, or, sql } from 'drizzle-orm';
 import type { Database } from './client.ts';
+import type { NewReviewDetails } from './jobs.ts';
 import { reviews, reviewState } from './schema.ts';
 
 export type ReviewSummary = ReturnType<typeof listReviews>[number];
@@ -99,21 +100,59 @@ export function getReview(db: Pick<Database, 'select'>, id: string) {
 		dismissed: row.state?.dismissed ?? [],
 		notes: row.state?.notes ?? ''
 	};
-	const { repo, number, title, status, error, retryAt, estimate, provider, model, result } =
-		row.review;
+	const { repo, number, title, head, source, status, step, stepDone, stepTotal } = row.review;
+	const { error, retryAt, estimate, provider, model, result, createdAt } = row.review;
 	return {
 		repo,
 		number,
 		title,
+		head,
+		source,
 		status,
+		step,
+		stepDone,
+		stepTotal,
 		error,
 		retryAt,
 		estimate,
 		provider,
 		model,
 		result,
+		createdAt,
 		state
 	};
+}
+
+// A finished review of exactly the same change, made in the same way
+export function findSameReview(
+	db: Database,
+	details: Required<Omit<NewReviewDetails, 'title'>>,
+	promptVersion: string
+) {
+	const { repo, number, base, head, language, provider, model } = details;
+	const { verifierProvider, verifierModel, guidanceId } = details;
+	return db
+		.select({ id: reviews.id })
+		.from(reviews)
+		.where(
+			and(
+				eq(reviews.source, 'app'),
+				eq(reviews.status, 'ready'),
+				eq(reviews.promptVersion, promptVersion),
+				eq(reviews.repo, repo),
+				sql`${reviews.number} is ${number}`,
+				eq(reviews.base, base),
+				eq(reviews.head, head),
+				eq(reviews.language, language),
+				sql`${reviews.provider} is ${provider}`,
+				sql`${reviews.model} is ${model}`,
+				sql`${reviews.verifierProvider} is ${verifierProvider}`,
+				sql`${reviews.verifierModel} is ${verifierModel}`,
+				sql`${reviews.guidanceId} is ${guidanceId}`
+			)
+		)
+		.orderBy(desc(reviews.createdAt))
+		.get()?.id;
 }
 
 export function updateReviewState(

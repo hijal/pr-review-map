@@ -16,10 +16,17 @@ export const REVIEW_PROBLEMS = [
 	'model-refused',
 	'bad-answer',
 	'private-not-allowed',
+	'new-commit',
 	'unexpected'
 ] as const;
 
 export type ReviewProblem = (typeof REVIEW_PROBLEMS)[number];
+
+export const REVIEW_STEPS = ['collect', 'analyze', 'verify', 'map'] as const;
+
+export type ReviewStep = (typeof REVIEW_STEPS)[number];
+
+export type ReviewProgress = { step: ReviewStep; done: number; total: number };
 
 export type ReviewEstimate = {
 	files: number;

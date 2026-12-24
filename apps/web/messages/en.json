@@ -175,7 +175,7 @@
 	"models_help": "Keys stay in the .env file. After you change it, stop the app and start it again.",
 	"model_analyzer": "Reviewing",
 	"model_verifier": "Checking the findings",
-	"model_verifier_help": "Used once findings are checked by a second AI. That isn't built yet.",
+	"model_verifier_help": "Tries to disprove every finding, so wrong ones are left out. Without a choice here, the reviewing model does it.",
 	"model_provider": "Provider",
 	"model_none": "None",
 	"model_name": "Model name",
@@ -269,5 +269,18 @@
 	"problem_bad_answer_next": "Try again, or choose another model in the settings and start a new review. Finished work is saved.",
 	"problem_private_not_allowed": "This AI model may not get private code",
 	"problem_private_not_allowed_next": "The repository is private. Choose a model that may read it in the settings, then start a new review.",
-	"start_after": "Try again after {time}."
+	"start_after": "Try again after {time}.",
+	"problem_new_commit": "The reviewed commit is gone",
+	"problem_new_commit_next": "The pull request was changed and GitHub no longer has the commit this review started with. Start a new review for the current version.",
+	"version_reviewed": "Reviewed {time}.",
+	"version_check_failed": "GitHub couldn't be reached to look for newer commits.",
+	"version_outdated": "This review is out of date",
+	"version_outdated_next": "The pull request has a newer commit. What you see below is about the older one.",
+	"version_review_newest": "Review the newest version",
+	"version_review_again": "Review again",
+	"step_collect": "Getting the changes from GitHub",
+	"step_analyze": "Reading the changes",
+	"step_verify": "Checking the findings a second time",
+	"step_map": "Making the map and tour",
+	"step_part": "(part {part} of {total})"
 }

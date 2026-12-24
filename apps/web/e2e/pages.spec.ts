@@ -1,6 +1,15 @@
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
-import { addStoppedReview, addUnfinishedReview, expect, removeReview, test } from './fixtures.ts';
+import {
+	addOutdatedReview,
+	addStoppedReview,
+	addUnfinishedReview,
+	expect,
+	NEWEST_COMMIT,
+	removeReview,
+	startRunningReview,
+	test
+} from './fixtures.ts';
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -63,6 +72,7 @@ const unfinished = [
 	['failed', 'model-refused', 'The AI provider refused the request'],
 	['failed', 'bad-answer', 'The AI gave an unusable answer twice'],
 	['failed', 'private-not-allowed', 'This AI model may not get private code'],
+	['failed', 'new-commit', 'The reviewed commit is gone'],
 	['failed', 'unexpected', 'The review failed']
 ] as const;
 
@@ -135,3 +145,33 @@ test('a stopped review can continue', async ({ page }) => {
 	await expect(page.getByRole('heading', { name: 'Waiting to start' })).toBeVisible();
 	removeReview(id);
 });
+
+test('a review says when the pull request has a newer commit', async ({ page }) => {
+	const id = addOutdatedReview();
+	// The answer comes from the saved check, not from GitHub
+	await page.unroute(NEWEST_COMMIT);
+	await page.goto(`/reviews/${id}`);
+	await expect(page.getByText('This review is out of date')).toBeVisible();
+	await checkPage(page);
+	await page.getByRole('button', { name: 'Review the newest version' }).click();
+	await expect(page.getByRole('alert')).toContainText('No AI model is ready.');
+	removeReview(id);
+});
+
+for (const connection of ['live', 'dropped'] as const) {
+	test(`progress is shown while a review runs: ${connection}`, async ({ page }) => {
+		if (connection === 'dropped') {
+			await page.route('**/events', (route) => route.abort());
+		}
+		const review = startRunningReview();
+		review.read(1);
+		await page.goto(`/reviews/${review.id}`);
+		await expect(page.getByText('Reading the changes (part 2 of 5)')).toBeVisible();
+		review.read(2);
+		await expect(page.getByText('Reading the changes (part 3 of 5)')).toBeVisible();
+		review.stop();
+		await expect(page.getByRole('button', { name: 'Review the newest version' })).toBeVisible();
+		await checkPage(page);
+		removeReview(review.id);
+	});
+}
