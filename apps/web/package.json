@@ -10,7 +10,7 @@
 	"scripts": {
 		"dev": "vite dev",
 		"build": "vite build",
-		"start": "HOST=127.0.0.1 PORT=5180 node build",
+		"start": "HOST=127.0.0.1 PORT=5180 BODY_SIZE_LIMIT=6M node --env-file-if-exists=../../.env build",
 		"prepare": "svelte-kit sync",
 		"check": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --emit-ts-declarations && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"test": "vitest run"
@@ -28,5 +28,10 @@
 		"typescript": "^6.0.3",
 		"vite": "^8.3.8",
 		"vitest": "^5.1.0"
+	},
+	"dependencies": {
+		"@pr-review-map/core": "workspace:*",
+		"@pr-review-map/db": "workspace:*",
+		"better-sqlite3": "^13.2.0"
 	}
 }

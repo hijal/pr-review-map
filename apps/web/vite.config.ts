@@ -6,7 +6,9 @@ import { sveltekit } from '@sveltejs/kit/vite';
 import { APP_HOST, APP_ORIGIN, APP_PORT } from './src/lib/server/address.ts';
 
 export default defineConfig({
+	envDir: '../..',
 	server: { host: APP_HOST, port: APP_PORT, strictPort: true },
+	ssr: { external: ['better-sqlite3'] },
 	plugins: [
 		tailwindcss(),
 		sveltekit({

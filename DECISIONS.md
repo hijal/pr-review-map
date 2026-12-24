@@ -15,3 +15,11 @@ Inline styles are blocked, so the page can't quietly come to depend on them. Add
 ## One schema for every review
 
 `ReviewResult` in `packages/core` checks the shape, the size limits and the links between parts, such as totals, paths and map arrows. Imported files and AI output go through the same checks, so a bad review is refused before it is saved. Checks that need git, such as line numbers and evidence, belong to the collector.
+
+## SQLite
+
+One person uses the app on one computer, so a single file is enough and there is nothing to start. WAL mode lets the web app and the future worker use it together. `pnpm dev` and `pnpm start` run the migrations once before anything else opens the file.
+
+## Pages use the same API
+
+Importing and deleting go through `/api/reviews`, so there is one place that checks the input. Imports must be sent as `application/json`, which another website can't do without the browser asking the app first.

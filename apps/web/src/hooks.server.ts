@@ -1,9 +1,10 @@
-import { sequence, type Handle } from '@sveltejs/kit/hooks';
+import { sequence, type Handle, type ServerInit } from '@sveltejs/kit/hooks';
 import { getTextDirection } from '#lib/paraglide/runtime.js';
 import { paraglideMiddleware } from '#lib/paraglide/server.js';
 import { checkHost } from '#lib/server/host.ts';
 import { HTTP_STATUS } from '#lib/server/http-status.ts';
 import { APP_ORIGIN } from '#lib/server/address.ts';
+import { getDatabase } from '#lib/server/database.ts';
 
 const handleHost: Handle = ({ event, resolve }) => {
 	const result = checkHost(event.request.headers.get('host'));
@@ -34,3 +35,7 @@ const handleParaglide: Handle = ({ event, resolve }) =>
 	});
 
 export const handle: Handle = sequence(handleHost, handleParaglide);
+
+export const init: ServerInit = () => {
+	getDatabase();
+};
