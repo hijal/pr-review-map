@@ -42,7 +42,7 @@
 				privateProvider = failure.provider ?? '';
 			}
 		} catch {
-			problem = m.start_failed();
+			problem = m.start_no_answer();
 		} finally {
 			starting = false;
 		}
@@ -68,7 +68,13 @@
 		if (reason === 'confirm-private' && provider) {
 			return m.start_private_confirm({ provider });
 		}
-		return m.start_failed();
+		if (reason === 'too-large') {
+			return m.start_too_large();
+		}
+		if (reason === 'github-unreachable') {
+			return m.start_failed();
+		}
+		return m.start_github_error();
 	}
 </script>
 

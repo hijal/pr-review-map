@@ -27,11 +27,16 @@ export class GitHubLimitError extends Error {
 	}
 }
 
+export class TooLargeToCompareError extends Error {}
+
+export class UnreachableError extends Error {}
+
 const HTTP_STATUS = {
 	NOT_MODIFIED: 304,
 	UNAUTHORIZED: 401,
 	FORBIDDEN: 403,
-	NOT_FOUND: 404
+	NOT_FOUND: 404,
+	UNPROCESSABLE_CONTENT: 422
 } as const;
 const NO_ACCESS_CODES: number[] = [
 	HTTP_STATUS.UNAUTHORIZED,
@@ -149,8 +154,11 @@ function describeError(error: unknown, { owner, repo, number }: PrLink) {
 	if (!(error instanceof RequestError)) {
 		return error;
 	}
-	const headers = error.response?.headers;
-	if (headers?.['x-ratelimit-remaining'] === '0') {
+	if (!error.response) {
+		return new UnreachableError('GitHub gave no answer', { cause: error });
+	}
+	const { headers } = error.response;
+	if (headers['x-ratelimit-remaining'] === '0') {
 		const resetsAt = new Date(Number(headers['x-ratelimit-reset']) * 1000);
 		return new GitHubLimitError(resetsAt, { cause: error });
 	}
@@ -158,6 +166,13 @@ function describeError(error: unknown, { owner, repo, number }: PrLink) {
 		return new NoAccessError(`GitHub answered ${error.status} for ${owner}/${repo}#${number}`, {
 			cause: error
 		});
+	}
+	// GitHub gives up on the diff of a very large pull request
+	if (
+		error.status === HTTP_STATUS.UNPROCESSABLE_CONTENT &&
+		error.message.includes('not_available')
+	) {
+		return new TooLargeToCompareError(`${owner}/${repo}#${number} is too large`, { cause: error });
 	}
 	return error;
 }

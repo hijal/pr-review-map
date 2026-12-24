@@ -78,6 +78,16 @@ test('a link that is not a pull request', async ({ page }) => {
 	await checkPage(page);
 });
 
+test('a pull request that GitHub cannot compare', async ({ page }) => {
+	await page.route('**/api/reviews', (route) =>
+		route.fulfill({ status: 413, json: { reason: 'too-large' } })
+	);
+	await page.goto('/');
+	await page.getByLabel('GitHub pull request link').fill('https://github.com/owner/repo/pull/1');
+	await page.getByRole('button', { name: 'Start review' }).click();
+	await expect(page.getByRole('alert')).toContainText('too big for GitHub to compare');
+});
+
 test('the page says when the worker is not running', async ({ page }) => {
 	await page.goto(`/reviews/${addUnfinishedReview('waiting', null)}`);
 	await expect(page.getByRole('alert')).toContainText("The worker isn't running");
