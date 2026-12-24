@@ -7,7 +7,7 @@ import {
 	parsePrLink,
 	withCollectedChange
 } from '@pr-review-map/collect';
-import { canReviewPrivate, hideSecrets } from '@pr-review-map/core';
+import { canReviewPrivate, hideSecrets, type ModelChoice } from '@pr-review-map/core';
 import {
 	addUsage,
 	canUseTools,
@@ -19,7 +19,7 @@ import {
 	renewLease,
 	reserveRequest,
 	saveEstimate,
-	saveStep,
+	saveProgress,
 	saveStepOutput,
 	type Database,
 	type Job,
@@ -48,6 +48,7 @@ export async function runJob(
 
 export async function review(db: Database, job: Job, tempRoot: string): Promise<JobOutcome> {
 	const { id, repo, number, base, head, provider, model, language } = job.review;
+	const { verifierProvider, verifierModel } = job.review;
 	const link = parsePrLink(`https://github.com/${repo}/pull/${number}`);
 	if (!link) {
 		throw new Error('The review has no pull request number');
@@ -56,44 +57,60 @@ export async function review(db: Database, job: Job, tempRoot: string): Promise<
 		return { problem: 'ai-not-set-up', status: 'failed' };
 	}
 
-	const choice = { provider, model };
 	const settings = getSettings(db);
-	const reviewModel = createModel(choice, settings, process.env, {
-		beforeRequest: () => {
-			const retryAt = reserveRequest(db, choice, settings, { reviewId: id });
-			if (retryAt) {
-				throw new ModelError('limit-reached', 'My AI limit is reached', { retryAt, isReset: true });
-			}
-		},
-		afterRequest: (usage) => addUsage(db, choice, usage, { reviewId: id })
+	const createReviewer = (choice: ModelChoice) => ({
+		model: createModel(choice, settings, process.env, {
+			beforeRequest: () => {
+				const retryAt = reserveRequest(db, choice, settings, { reviewId: id });
+				if (retryAt) {
+					throw new ModelError('limit-reached', 'My AI limit is reached', {
+						retryAt,
+						isReset: true
+					});
+				}
+			},
+			afterRequest: (usage) => addUsage(db, choice, usage, { reviewId: id })
+		}),
+		canUseTools: canUseTools(db, choice)
 	});
+	const analyzerChoice = { provider, model };
+	// Reviews from before the verifier have none
+	const verifierChoice =
+		verifierProvider !== null && verifierModel !== null
+			? { provider: verifierProvider, model: verifierModel }
+			: analyzerChoice;
+	const analyzer = createReviewer(analyzerChoice);
+	const verifier = createReviewer(verifierChoice);
 
-	saveStep(db, job, 'collect');
+	saveProgress(db, job, { step: 'collect', done: 0, total: 1 });
 	const token = await findGitHubToken();
 	const details = await getPrDetails(link, token);
-	if (details.isPrivate && !canReviewPrivate(choice, settings)) {
+	const isAllowed = [analyzerChoice, verifierChoice].every((choice) =>
+		canReviewPrivate(choice, settings)
+	);
+	if (details.isPrivate && !isAllowed) {
 		return { problem: 'private-not-allowed', status: 'failed' };
 	}
 
 	const repoUrl = `https://github.com/${repo}.git`;
-	const result = await withCollectedChange({ repoUrl, base, head, tempRoot, token }, (change) => {
-		saveStep(db, job, 'analyze');
-		return analyzeChange({
+	const result = await withCollectedChange({ repoUrl, base, head, tempRoot, token }, (change) =>
+		analyzeChange({
 			details: { ...details, base, head },
 			change,
 			language,
 			settings,
-			model: reviewModel,
-			canUseTools: canUseTools(db, choice),
+			analyzer,
+			verifier,
 			isSizeConfirmed: job.review.sizeConfirmed,
 			steps: {
 				get: (name) => getStepOutput(db, job, name),
 				save: (name, output) => saveStepOutput(db, job, name, output)
 			},
 			getUsage: () => getReviewUsage(db, id),
-			onEstimate: (estimate) => saveEstimate(db, job, estimate)
-		});
-	});
+			onEstimate: (estimate) => saveEstimate(db, job, estimate),
+			onProgress: (progress) => saveProgress(db, job, progress)
+		})
+	);
 	return { result };
 }
 

@@ -1,19 +1,33 @@
 import { createHash } from 'node:crypto';
 import type { CollectedChange, PrDetails } from '@pr-review-map/collect';
-import type { ReviewEstimate, ReviewResult, Settings } from '@pr-review-map/core';
+import type { ReviewEstimate, ReviewProgress, ReviewResult, Settings } from '@pr-review-map/core';
 import { z } from 'zod';
-import { GroupAnswer, OverviewAnswer } from './answers.ts';
+import { createMapAnswer, GroupAnswer, OverviewAnswer, VerifierAnswer } from './answers.ts';
 import { ask } from './ask.ts';
-import { buildResult } from './build-result.ts';
+import { buildFiles, buildResult } from './build-result.ts';
 import { ModelError } from './model-error.ts';
-import type { ReviewModel } from './model.ts';
+import type { Reviewer } from './model.ts';
 import { describePr, escapeTags, showFiles, wrapPrContent } from './pr-content.ts';
 import { groupFiles, prepareFiles, type PreparedFile } from './prepare-files.ts';
-import { getInstructions, GROUP_TASK, OVERVIEW_TASK, PROMPT_VERSION } from './prompts/index.ts';
+import {
+	getInstructions,
+	getMapInstructions,
+	getMapTask,
+	getVerifyTask,
+	GROUP_TASK,
+	LANGUAGE_NAMES,
+	OVERVIEW_TASK,
+	PROMPT_VERSION,
+	VERIFIER_PROMPT
+} from './prompts/index.ts';
 import { estimateReview, needsConfirmation } from './size.ts';
+import { checkFindings } from './check-findings.ts';
+import { findRelatedFiles, showRelated } from './related-files.ts';
+import { applyVerdicts, groupFindings } from './verify.ts';
 
-const OWNER_GUIDANCE_FILE = 'REVIEW.md';
+export const OWNER_GUIDANCE_FILE = 'REVIEW.md';
 const MAX_GUIDANCE_CHARS = 20_000;
+const MAX_MAP_FILES = 500;
 
 export type SavedSteps = {
 	get: (name: string) => unknown;
@@ -25,67 +39,178 @@ export type AnalyzeOptions = {
 	change: CollectedChange;
 	language: string;
 	settings: Settings;
-	model: ReviewModel;
-	canUseTools: boolean;
+	analyzer: Reviewer;
+	verifier: Reviewer;
 	isSizeConfirmed: boolean;
 	steps: SavedSteps;
 	getUsage: () => { requests: number; tokens: number };
 	onEstimate: (estimate: ReviewEstimate) => void;
+	onProgress: (progress: ReviewProgress) => void;
 };
 
 export async function analyzeChange(options: AnalyzeOptions): Promise<ReviewResult> {
-	const { details, change, language, settings, model, canUseTools, steps } = options;
+	const { details, change, language, settings, analyzer, verifier, steps, onProgress } = options;
 	const { prepared, copies } = await prepareFiles(change);
-	const groups = groupFiles(prepared);
+	const related = await findRelatedFiles(prepared, change);
+	const groups = groupFiles(prepared).map((files) => ({
+		files,
+		related: showRelated(files, related)
+	}));
 
-	const estimate = estimateReview({ files: change.files, groups, settings, model, canUseTools });
+	const estimate = estimateReview({
+		files: change.files,
+		groups: groups.map((group) => group.files),
+		relatedChars: groups.reduce((sum, group) => sum + group.related.text.length, 0),
+		settings,
+		analyzer,
+		verifier
+	});
 	options.onEstimate(estimate);
 	if (!options.isSizeConfirmed && needsConfirmation(estimate, settings)) {
 		throw new ModelError('too-large', 'The review needs more than the limits allow');
 	}
 
-	const shared = {
+	const checkBudget = createBudgetCheck(options);
+	const createAsker = ({ model, canUseTools }: Reviewer) => ({
 		model,
-		instructions: getInstructions(language, await readOwnerGuidance(change)),
+		checkBudget,
 		fileReader: canUseTools
 			? { readFile: change.readFile, maxReads: settings.limits.fileReads }
-			: undefined,
-		checkBudget: createBudgetCheck(options)
+			: undefined
+	});
+	const analyze = {
+		...createAsker(analyzer),
+		instructions: getInstructions(language, await readOwnerGuidance(change))
 	};
 	const prText = describePr(details, change.files);
 
+	const total = groups.length + 1;
 	const results: SavedAnswer<typeof GroupAnswer>[] = [];
-	for (const group of groups) {
-		const question = `${GROUP_TASK}\n\n${wrapPrContent(`${prText}\n\n${showFiles(group)}`)}`;
+	for (const { files, related } of groups) {
+		onProgress({ step: 'analyze', done: results.length, total });
+		const question = `${GROUP_TASK}\n\n${wrapPrContent(`${prText}\n\n${showFiles(files)}${related.text}`)}`;
 		results.push(
-			await runStep(steps, nameGroup(group), GroupAnswer, () =>
-				ask({ ...shared, question, schema: GroupAnswer })
+			await runStep(steps, nameGroup(files), GroupAnswer, () =>
+				ask({ ...analyze, question, schema: GroupAnswer })
 			)
 		);
 	}
 
+	onProgress({ step: 'analyze', done: results.length, total });
 	const reviews = escapeTags(JSON.stringify(results.map((result) => result.answer)));
 	const overview = await runStep(steps, `overview:${PROMPT_VERSION}`, OverviewAnswer, () =>
 		ask({
-			...shared,
+			...analyze,
 			question: `${OVERVIEW_TASK}\n\n${wrapPrContent(prText)}\n<groups>${reviews}</groups>`,
 			schema: OverviewAnswer
 		})
 	);
+	const answers = [...results, overview];
 
-	const all = [...results, overview];
+	const { findings, dropped } = await checkFindings(
+		answers.flatMap((result) => result.answer.findings),
+		change,
+		language
+	);
+	const checks: SavedAnswer<typeof VerifierAnswer>[] = [];
+	const batches = groupFindings(findings, prepared);
+	for (const batch of batches) {
+		onProgress({ step: 'verify', done: checks.length, total: batches.length });
+		const listed = escapeTags(JSON.stringify(batch.findings));
+		const shown = `${prText}\n\n${showFiles(batch.files)}${showRelated(batch.files, related).text}`;
+		checks.push(
+			await runStep(steps, `verify:${PROMPT_VERSION}:${hash(listed)}`, VerifierAnswer, () =>
+				ask({
+					...createAsker(verifier),
+					instructions: VERIFIER_PROMPT,
+					question: `${getVerifyTask(LANGUAGE_NAMES[language])}\n\n${wrapPrContent(shown)}\n<findings>${listed}</findings>`,
+					schema: VerifierAnswer
+				})
+			)
+		);
+	}
+	const verified = applyVerdicts(
+		findings,
+		checks.flatMap((check) => check.answer.findings),
+		language
+	);
+
+	onProgress({ step: 'map', done: 0, total: 1 });
+	const groupAnswers = results.map((result) => result.answer);
+	const files = buildFiles({ prepared, copies, groups: groupAnswers, language }, verified.findings);
+	const map = await makeMap(options, checkBudget, {
+		title: details.title,
+		files: files
+			.slice(0, MAX_MAP_FILES)
+			.map(({ path, status, risk, summary, reason, identicalTo }) => ({
+				path,
+				status,
+				risk,
+				summary,
+				reason,
+				identicalTo
+			})),
+		findings: verified.findings.map(({ title, detail, path, line, severity }) => ({
+			title,
+			detail,
+			path,
+			line,
+			severity
+		})),
+		connections: groupAnswers.map((answer) => answer.connections)
+	});
+
+	const all = [...answers, ...checks];
 	return buildResult({
 		details,
 		change,
 		language,
 		prepared,
-		copies,
-		groups: results.map((result) => result.answer),
+		groups: groupAnswers,
 		overview: overview.answer,
+		files,
+		verified: { ...verified, dropped: [...dropped, ...verified.dropped] },
+		map,
+		relatedPaths: [...new Set(groups.flatMap((group) => group.related.paths))],
+		isSearchPartial: related.uses.isPartial,
 		readPaths: [...new Set(all.flatMap((result) => result.readPaths))],
-		canUseTools,
-		isReadLimitReached: canUseTools && all.some((result) => result.isReadLimitReached)
+		canUseTools: analyzer.canUseTools && verifier.canUseTools,
+		isReadLimitReached: all.some((result) => result.isReadLimitReached)
 	});
+}
+
+type MapInput = {
+	title: string;
+	files: Partial<ReviewResult['files'][number]>[];
+	findings: Partial<ReviewResult['findings'][number]>[];
+	connections: string[];
+};
+
+// A review is still useful without a map, so an unusable one doesn't stop it
+async function makeMap(
+	{ change, language, analyzer, steps }: AnalyzeOptions,
+	checkBudget: () => void,
+	review: MapInput
+) {
+	const schema = createMapAnswer(change.files.map((file) => file.path));
+	const text = escapeTags(JSON.stringify(review));
+	try {
+		const { answer } = await runStep(steps, `map:${PROMPT_VERSION}:${hash(text)}`, schema, () =>
+			ask({
+				model: analyzer.model,
+				checkBudget,
+				instructions: getMapInstructions(language),
+				question: `${getMapTask(LANGUAGE_NAMES[language])}\n\n<review>${text}</review>`,
+				schema
+			})
+		);
+		return answer;
+	} catch (error) {
+		if (error instanceof ModelError && error.problem === 'bad-answer') {
+			return undefined;
+		}
+		throw error;
+	}
 }
 
 const savedAnswer = z.object({
@@ -117,8 +242,11 @@ async function runStep<T extends z.ZodType>(
 }
 
 function nameGroup(group: PreparedFile[]) {
-	const paths = JSON.stringify(group.map(({ file }) => file.path));
-	return `group:${PROMPT_VERSION}:${createHash('sha256').update(paths).digest('hex')}`;
+	return `group:${PROMPT_VERSION}:${hash(JSON.stringify(group.map(({ file }) => file.path)))}`;
+}
+
+function hash(text: string) {
+	return createHash('sha256').update(text).digest('hex');
 }
 
 // From the base side, so a pull request can't change its own review rules

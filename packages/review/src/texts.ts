@@ -9,7 +9,11 @@ type Texts = {
 	readMore: (paths: string) => string;
 	noTools: string;
 	readLimit: string;
-	notVerified: string;
+	relatedRead: (paths: string) => string;
+	partialSearch: string;
+	uncertain: (title: string, path: string, reason: string) => string;
+	noVerdict: string;
+	noMap: string;
 	badEvidence: string;
 	unknownFile: string;
 };
@@ -28,9 +32,16 @@ const en: Texts = {
 	},
 	unreadGap: (path, reason) => `${path}: ${reason}`,
 	readMore: (paths) => `Unchanged files that were also read: ${paths}`,
-	noTools: "The AI model can't use tools, so no unchanged files were read.",
+	noTools: "An AI model can't use tools, so it could not open more files by itself.",
 	readLimit: 'The limit on extra files was reached, so more files may matter.',
-	notVerified: 'The findings were not checked a second time.',
+	relatedRead: (paths) =>
+		`Unchanged files where only the lines that use the changed code were read: ${paths}`,
+	partialSearch:
+		'Not all unchanged code was searched for uses of the changed code, so some may be missing.',
+	uncertain: (title, path, reason) =>
+		`Possible problem, not confirmed: ${title} (${path}). ${reason}`,
+	noVerdict: 'The second check gave no answer for it.',
+	noMap: 'The AI could not make a usable map and tour for this review.',
 	badEvidence: 'The quoted lines are not in the file.',
 	unknownFile: 'It points to a file that this pull request does not change.'
 };
@@ -49,9 +60,14 @@ const bn: Texts = {
 	},
 	unreadGap: (path, reason) => `${path}: ${reason}`,
 	readMore: (paths) => `বদলায়নি এমন যেসব ফাইলও পড়া হয়েছে: ${paths}`,
-	noTools: 'এই AI মডেল টুল ব্যবহার করতে পারে না, তাই বাড়তি কোনো ফাইল পড়া হয়নি।',
+	noTools: 'একটি AI মডেল টুল ব্যবহার করতে পারে না, তাই সেটি নিজে থেকে বাড়তি ফাইল খুলতে পারেনি।',
 	readLimit: 'বাড়তি ফাইল পড়ার লিমিট শেষ হয়েছে, তাই দরকারি কিছু বাদ থাকতে পারে।',
-	notVerified: 'সমস্যাগুলো দ্বিতীয়বার যাচাই করা হয়নি।',
+	relatedRead: (paths) =>
+		`বদলায়নি এমন যেসব ফাইলের শুধু বদলানো কোড ব্যবহার করা লাইনগুলো পড়া হয়েছে: ${paths}`,
+	partialSearch: 'বদলানো কোড কোথায় ব্যবহার হয় তা সব ফাইলে খোঁজা হয়নি, তাই কিছু বাদ থাকতে পারে।',
+	uncertain: (title, path, reason) => `সম্ভাব্য সমস্যা, নিশ্চিত নয়: ${title} (${path})। ${reason}`,
+	noVerdict: 'দ্বিতীয় যাচাইয়ে এটির কোনো উত্তর পাওয়া যায়নি।',
+	noMap: 'AI এই রিভিউয়ের জন্য ব্যবহারযোগ্য ম্যাপ ও ট্যুর বানাতে পারেনি।',
 	badEvidence: 'উদ্ধৃত লাইনগুলো ফাইলে নেই।',
 	unknownFile: 'এটি এমন একটি ফাইলের কথা বলে, যা এই পুল রিকোয়েস্ট বদলায়নি।'
 };

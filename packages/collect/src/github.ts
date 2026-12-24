@@ -27,7 +27,17 @@ export class GitHubLimitError extends Error {
 	}
 }
 
-const NO_ACCESS_CODES = [401, 403, 404];
+const HTTP_STATUS = {
+	NOT_MODIFIED: 304,
+	UNAUTHORIZED: 401,
+	FORBIDDEN: 403,
+	NOT_FOUND: 404
+} as const;
+const NO_ACCESS_CODES: number[] = [
+	HTTP_STATUS.UNAUTHORIZED,
+	HTTP_STATUS.FORBIDDEN,
+	HTTP_STATUS.NOT_FOUND
+];
 
 export async function findGitHubToken() {
 	if (process.env.GITHUB_TOKEN) {
@@ -49,11 +59,7 @@ export async function findGitHubToken() {
 
 export async function getPrDetails(link: PrLink, token?: string): Promise<PrDetails> {
 	const { owner, repo, number } = link;
-	const octokit = new Octokit({
-		auth: token,
-		// By default Octokit silently waits for the limit to reset, which can take an hour
-		throttle: { onRateLimit: () => false, onSecondaryRateLimit: () => false }
-	});
+	const octokit = createOctokit(token);
 
 	try {
 		const { data: pr } = await octokit.rest.pulls.get({ owner, repo, pull_number: number });
@@ -84,19 +90,74 @@ export async function getPrDetails(link: PrLink, token?: string): Promise<PrDeta
 			head: pr.head.sha
 		};
 	} catch (error) {
-		if (!(error instanceof RequestError)) {
-			throw error;
-		}
-		const headers = error.response?.headers;
-		if (headers?.['x-ratelimit-remaining'] === '0') {
-			const resetsAt = new Date(Number(headers['x-ratelimit-reset']) * 1000);
-			throw new GitHubLimitError(resetsAt, { cause: error });
-		}
-		if (NO_ACCESS_CODES.includes(error.status)) {
-			throw new NoAccessError(`GitHub answered ${error.status} for ${owner}/${repo}#${number}`, {
-				cause: error
-			});
-		}
-		throw error;
+		throw describeError(error, link);
 	}
+}
+
+// Git's id of a file at one commit, or an empty string when it isn't there
+export async function getFileId(link: PrLink, commit: string, path: string, token?: string) {
+	const { owner, repo } = link;
+	try {
+		const { data } = await createOctokit(token).rest.repos.getContent({
+			owner,
+			repo,
+			path,
+			ref: commit
+		});
+		return Array.isArray(data) ? '' : data.sha;
+	} catch (error) {
+		if (error instanceof RequestError && error.status === HTTP_STATUS.NOT_FOUND) {
+			return '';
+		}
+		throw describeError(error, link);
+	}
+}
+
+export type NewestCommit = { head: string; etag: string | null };
+
+// Undefined when nothing changed since the answer with this ETag. GitHub doesn't count those requests
+export async function getNewestCommit(
+	link: PrLink,
+	{ token, etag }: { token?: string; etag?: string | null }
+): Promise<NewestCommit | undefined> {
+	const { owner, repo, number } = link;
+	try {
+		const { data, headers } = await createOctokit(token).rest.pulls.get({
+			owner,
+			repo,
+			pull_number: number,
+			headers: etag ? { 'if-none-match': etag } : {}
+		});
+		return { head: data.head.sha, etag: headers.etag ?? null };
+	} catch (error) {
+		if (error instanceof RequestError && error.status === HTTP_STATUS.NOT_MODIFIED) {
+			return undefined;
+		}
+		throw describeError(error, link);
+	}
+}
+
+function createOctokit(token?: string) {
+	return new Octokit({
+		auth: token,
+		// By default Octokit silently waits for the limit to reset, which can take an hour
+		throttle: { onRateLimit: () => false, onSecondaryRateLimit: () => false }
+	});
+}
+
+function describeError(error: unknown, { owner, repo, number }: PrLink) {
+	if (!(error instanceof RequestError)) {
+		return error;
+	}
+	const headers = error.response?.headers;
+	if (headers?.['x-ratelimit-remaining'] === '0') {
+		const resetsAt = new Date(Number(headers['x-ratelimit-reset']) * 1000);
+		return new GitHubLimitError(resetsAt, { cause: error });
+	}
+	if (NO_ACCESS_CODES.includes(error.status)) {
+		return new NoAccessError(`GitHub answered ${error.status} for ${owner}/${repo}#${number}`, {
+			cause: error
+		});
+	}
+	return error;
 }

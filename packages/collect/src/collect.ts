@@ -1,15 +1,18 @@
 import { mkdir, mkdtemp, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { listChangedFiles, type ChangedFile } from './changed-files.ts';
-import { createFileReader, type FileContent } from './file-reader.ts';
+import { createFileReader, listTree, type FileContent } from './file-reader.ts';
 import { Git } from './git.ts';
 import { readChange, type ReadFile } from './change-text.ts';
+import { findUses, type Uses } from './find-uses.ts';
 
 export type CollectedChange = {
 	files: ChangedFile[];
 	readFile: ReadFile;
 	readBaseFile: ReadFile;
 	readChange: (file: ChangedFile) => Promise<FileContent>;
+	// Looks for whole words in the unchanged code files
+	findUses: (names: string[]) => Promise<Uses>;
 };
 
 export type CollectOptions = {
@@ -44,13 +47,15 @@ export async function withCollectedChange<T>(
 		await fetchCommits(git, base, head);
 
 		const files = await listChangedFiles(git, base, head);
-		const readFile = await createFileReader(git, head);
-		const readBaseFile = await createFileReader(git, base);
+		const tree = await listTree(git, head);
+		const readFile = createFileReader(git, tree);
+		const readBaseFile = createFileReader(git, await listTree(git, base));
 		return await work({
 			files,
 			readFile,
 			readBaseFile,
-			readChange: (file) => readChange(git, { base, head }, { readBaseFile, readFile }, file)
+			readChange: (file) => readChange(git, { base, head }, { readBaseFile, readFile }, file),
+			findUses: (names) => findUses(git, tree, new Set(files.map((file) => file.path)), names)
 		});
 	} finally {
 		await rm(folder, { recursive: true, force: true });

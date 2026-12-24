@@ -9,7 +9,7 @@ const MAX_LISTED_FILES = 500;
 // Text from the pull request must not be able to close its own block
 export function escapeTags(text: string) {
 	return text.replace(
-		/<(?=\/?(?:pr_content|groups|findings|owner_guidance|risk_guide)\b)/gi,
+		/<(?=\/?(?:pr_content|groups|findings|review|owner_guidance|risk_guide)\b)/gi,
 		'&lt;'
 	);
 }

@@ -14,6 +14,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MissingCommitError, withCollectedChange, type CollectedChange } from './collect.ts';
 
 const PASSWORD = 'dummy-pass-123';
+const CALLER = "import './old-caller.ts';\nsaveNote(text, name);\n";
 const lines = (count: number) => Array.from({ length: count }, (_, i) => `line ${i}\n`).join('');
 
 let root: string;
@@ -51,6 +52,10 @@ beforeAll(() => {
 	write('gone.ts', lines(3));
 	write('changed.ts', lines(5));
 	write('untouched.ts', 'export {};\n');
+	write('caller.ts', CALLER);
+	write('other.ts', 'saveNotes();\n');
+	write('node_modules/x/index.js', 'saveNote();\n');
+	write('notes.md', 'saveNote\n');
 	base = commit('base');
 
 	git('checkout', '-q', '--detach');
@@ -166,6 +171,15 @@ describe('withCollectedChange', () => {
 	it('removes the temporary folder, also after a failure', async () => {
 		await expect(collect(() => Promise.reject(new Error('stop')))).rejects.toThrow('stop');
 		expect(readdirSync(path.join(root, 'temp'))).toEqual([]);
+	});
+
+	it('finds unchanged code files that use a name', async () => {
+		await collect(async ({ findUses }) => {
+			expect(await findUses(['saveNote', 'old-caller'])).toEqual({
+				files: [{ path: 'caller.ts', names: ['saveNote', 'old-caller'], text: CALLER }],
+				isPartial: false
+			});
+		});
 	});
 
 	it('refuses a commit id that looks like an option', async () => {

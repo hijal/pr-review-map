@@ -1,6 +1,7 @@
 import {
 	REVIEW_PROBLEMS,
 	REVIEW_STATUSES,
+	REVIEW_STEPS,
 	type ReviewEstimate,
 	type ReviewResult
 } from '@pr-review-map/core';
@@ -17,12 +18,18 @@ export const reviews = sqliteTable(
 		head: text().notNull(),
 		source: text({ enum: ['app', 'skill', 'example'] }).notNull(),
 		status: text({ enum: REVIEW_STATUSES }).notNull(),
-		step: text(),
+		step: text({ enum: REVIEW_STEPS }),
+		stepDone: integer('step_done').notNull().default(0),
+		stepTotal: integer('step_total').notNull().default(0),
 		result: text({ mode: 'json' }).$type<ReviewResult>(),
 		language: text().notNull(),
 		promptVersion: text('prompt_version').notNull(),
 		provider: text(),
 		model: text(),
+		verifierProvider: text('verifier_provider'),
+		verifierModel: text('verifier_model'),
+		// Git's id of the base branch's REVIEW.md, empty when there is none
+		guidanceId: text('guidance_id'),
 		requests: integer().notNull().default(0),
 		tokens: integer().notNull().default(0),
 		cost: real().notNull().default(0),
@@ -74,6 +81,19 @@ export const reviewSteps = sqliteTable(
 		output: text({ mode: 'json' }).$type<unknown>().notNull()
 	},
 	(table) => [primaryKey({ columns: [table.reviewId, table.name] })]
+);
+
+// The newest commit of a pull request, so GitHub isn't asked every time a review is opened
+export const prChecks = sqliteTable(
+	'pr_checks',
+	{
+		repo: text().notNull(),
+		number: integer().notNull(),
+		head: text().notNull(),
+		etag: text(),
+		checkedAt: integer('checked_at', { mode: 'timestamp_ms' }).notNull()
+	},
+	(table) => [primaryKey({ columns: [table.repo, table.number] })]
 );
 
 export const settings = sqliteTable('settings', {

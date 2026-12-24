@@ -2,8 +2,12 @@ import { z } from 'zod';
 
 export const NewReview = z.strictObject({
 	link: z.string().max(500),
-	sendPrivate: z.boolean().optional()
+	sendPrivate: z.boolean().optional(),
+	// Makes a new review even when the same one exists
+	isRepeat: z.boolean().optional()
 });
+
+export type NewestCheck = { isOutdated: boolean };
 
 export type NewReviewFailure = {
 	reason:

@@ -6,11 +6,13 @@ export type FileContent =
 	| { kind: 'missing' | 'secret' | 'binary' | 'submodule' | 'too-large' };
 
 const MAX_FILE_BYTES = 1024 * 1024;
-const SYMLINK_MODE = '120000';
+export const SYMLINK_MODE = '120000';
 
-export async function createFileReader(git: Git, head: string) {
-	const tree = (await git.run(['ls-tree', '-r', '-z', '--full-tree', head])).toString();
-	const entries = new Map(
+export type TreeEntry = { mode: string; type: string; id: string };
+
+export async function listTree(git: Git, commit: string): Promise<Map<string, TreeEntry>> {
+	const tree = (await git.run(['ls-tree', '-r', '-z', '--full-tree', commit])).toString();
+	return new Map(
 		tree
 			.split('\0')
 			.slice(0, -1)
@@ -20,7 +22,9 @@ export async function createFileReader(git: Git, head: string) {
 				return [entry.slice(separator + 1), { mode, type, id }];
 			})
 	);
+}
 
+export function createFileReader(git: Git, entries: Map<string, TreeEntry>) {
 	return async function readFile(path: string): Promise<FileContent> {
 		const entry = entries.get(path);
 		if (!entry) {
