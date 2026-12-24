@@ -39,7 +39,8 @@ export async function withCollectedChange<T>(
 	}
 
 	await mkdir(tempRoot, { recursive: true, mode: 0o700 });
-	const folder = await mkdtemp(path.join(tempRoot, 'pr-'));
+	// The process id tells the worker's cleanup that the folder is in use
+	const folder = await mkdtemp(path.join(tempRoot, `pr-${process.pid}-`));
 	try {
 		const git = new Git(folder, token, gitConfig);
 		await git.run(['init', '--bare', '--quiet']);
