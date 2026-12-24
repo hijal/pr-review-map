@@ -1,13 +1,22 @@
 <script lang="ts">
 	import type { ReviewResult } from '@pr-review-map/core';
 	import { m } from '#lib/paraglide/messages.js';
-	import { riskLabels, severityLabels } from '#lib/review-labels.ts';
+	import { riskLabels, severityLabels, typeLabels } from '#lib/review-labels.ts';
+
+	type Connection = {
+		from: string;
+		to: string;
+		fromLabel: string;
+		toLabel: string;
+		label: string;
+		kind: ReviewResult['edges'][number]['kind'];
+	};
 
 	type Props = {
 		node: ReviewResult['nodes'][number];
 		files: ReviewResult['files'];
 		findings: ReviewResult['findings'];
-		connections: string[];
+		connections: Connection[];
 		onselectfile: (path: string) => void;
 	};
 
@@ -89,9 +98,53 @@
 				<h4 class="text-xs font-semibold tracking-wide text-muted uppercase">
 					{m.node_connections()}
 				</h4>
-				<ul class="mt-1.5 list-disc space-y-1 pl-5 text-sm text-muted">
+				<ul class="mt-2 divide-y divide-line-subtle rounded-md border border-line bg-surface">
 					{#each connections as connection, index (index)}
-						<li>{connection}</li>
+						<li class="px-3.5 py-2.5">
+							<div class="flex flex-wrap items-center gap-2">
+								<span
+									class={[
+										'inline-flex rounded-md border px-2 py-0.5 text-xs font-semibold wrap-anywhere',
+										node.id === connection.from
+											? 'border-accent-line bg-accent-bg text-accent'
+											: 'border-line bg-subtle text-ink'
+									]}
+								>
+									{connection.fromLabel}
+								</span>
+								<svg viewBox="0 0 24 10" aria-hidden="true" class="h-2.5 w-6 shrink-0 text-muted">
+									<path
+										d="M 1 5 H 19"
+										class="fill-none stroke-current stroke-[1.5]"
+										stroke-dasharray={connection.kind === 'test' ? '3 2.5' : undefined}
+									/>
+									<path d="M 17 2 L 22 5 L 17 8 Z" class="fill-current" />
+								</svg>
+								<span class="sr-only">→</span>
+								<span
+									class={[
+										'inline-flex rounded-md border px-2 py-0.5 text-xs font-semibold wrap-anywhere',
+										node.id === connection.to
+											? 'border-accent-line bg-accent-bg text-accent'
+											: 'border-line bg-subtle text-ink'
+									]}
+								>
+									{connection.toLabel}
+								</span>
+								{#if connection.kind === 'test'}
+									<span
+										class="inline-flex rounded-full border border-line bg-subtle px-2 py-0.5 text-xs font-medium text-muted"
+									>
+										{typeLabels.tests()}
+									</span>
+								{/if}
+							</div>
+							{#if connection.label}
+								<p class="mt-1 text-xs leading-relaxed wrap-anywhere text-muted">
+									{connection.label}
+								</p>
+							{/if}
+						</li>
 					{/each}
 				</ul>
 			</div>

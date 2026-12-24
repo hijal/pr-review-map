@@ -6,7 +6,7 @@
 	import NodeDetails from '#lib/components/review/NodeDetails.svelte';
 	import { isLongLine, linePath } from '#lib/map-lines.ts';
 	import { m } from '#lib/paraglide/messages.js';
-	import { riskLabels } from '#lib/review-labels.ts';
+	import { riskLabels, typeLabels } from '#lib/review-labels.ts';
 	import { getTourStep, setReviewParams } from '#lib/url-params.ts';
 
 	type Props = {
@@ -28,11 +28,8 @@
 	const connections = $derived(
 		review.edges.map((edge) => ({
 			...edge,
-			text: m.map_connection({
-				from: labels.get(edge.from) ?? edge.from,
-				label: edge.label,
-				to: labels.get(edge.to) ?? edge.to
-			})
+			fromLabel: labels.get(edge.from) ?? edge.from,
+			toLabel: labels.get(edge.to) ?? edge.to
 		}))
 	);
 
@@ -193,22 +190,86 @@
 				node={selected}
 				files={selected.files.flatMap((path) => files.get(path) ?? [])}
 				findings={review.findings.filter((finding) => selected.files.includes(finding.path))}
-				connections={connections
-					.filter((edge) => edge.from === selected.id || edge.to === selected.id)
-					.map((edge) => edge.text)}
+				connections={connections.filter(
+					(edge) => edge.from === selected.id || edge.to === selected.id
+				)}
 				{onselectfile}
 			/>
 		</div>
 	{/if}
 
 	{#if connections.length > 0}
-		<details class="mt-4 rounded-md border border-line bg-subtle/40 px-3.5">
-			<summary class="min-h-11 cursor-pointer py-3 text-sm font-medium text-ink">
-				{m.map_connections({ count: connections.length })}
+		<details class="group mt-4 overflow-hidden rounded-md border border-line bg-surface">
+			<summary
+				class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 bg-subtle/50 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle motion-reduce:transition-none [&::-webkit-details-marker]:hidden"
+			>
+				<span class="flex items-center gap-2">
+					<svg
+						viewBox="0 0 16 16"
+						aria-hidden="true"
+						class="size-4 shrink-0 fill-current text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none"
+					>
+						<path
+							d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"
+						/>
+					</svg>
+					<span>{m.map_connections({ count: connections.length })}</span>
+				</span>
 			</summary>
-			<ul class="space-y-1.5 border-t border-line-subtle py-3 text-sm text-muted">
+			<ul class="divide-y divide-line-subtle border-t border-line-subtle">
 				{#each connections as connection, index (index)}
-					<li class="wrap-anywhere">{connection.text}</li>
+					{const isActive = $derived(
+						selected?.id === connection.from || selected?.id === connection.to
+					)}
+					<li class={['px-4 py-3', isActive && 'bg-subtle/50']}>
+						<div class="flex flex-wrap items-center gap-2">
+							<span
+								class={[
+									'inline-flex rounded-md border px-2 py-0.5 text-xs font-semibold wrap-anywhere',
+									selected?.id === connection.from
+										? 'border-accent-line bg-accent-bg text-accent'
+										: 'border-line bg-subtle text-ink'
+								]}
+							>
+								{connection.fromLabel}
+							</span>
+							<svg
+								viewBox="0 0 24 10"
+								aria-hidden="true"
+								class={['h-2.5 w-6 shrink-0', isActive ? 'text-accent' : 'text-muted']}
+							>
+								<path
+									d="M 1 5 H 19"
+									class="fill-none stroke-current stroke-[1.5]"
+									stroke-dasharray={connection.kind === 'test' ? '3 2.5' : undefined}
+								/>
+								<path d="M 17 2 L 22 5 L 17 8 Z" class="fill-current" />
+							</svg>
+							<span class="sr-only">→</span>
+							<span
+								class={[
+									'inline-flex rounded-md border px-2 py-0.5 text-xs font-semibold wrap-anywhere',
+									selected?.id === connection.to
+										? 'border-accent-line bg-accent-bg text-accent'
+										: 'border-line bg-subtle text-ink'
+								]}
+							>
+								{connection.toLabel}
+							</span>
+							{#if connection.kind === 'test'}
+								<span
+									class="inline-flex rounded-full border border-line bg-surface px-2 py-0.5 text-xs font-medium text-muted"
+								>
+									{typeLabels.tests()}
+								</span>
+							{/if}
+						</div>
+						{#if connection.label}
+							<p class="mt-1.5 text-xs leading-relaxed wrap-anywhere text-muted">
+								{connection.label}
+							</p>
+						{/if}
+					</li>
 				{/each}
 			</ul>
 		</details>
