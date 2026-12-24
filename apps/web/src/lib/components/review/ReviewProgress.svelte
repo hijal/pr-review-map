@@ -1,14 +1,24 @@
 <script lang="ts">
-	import type { ReviewEstimate, ReviewProblem, ReviewStatus } from '@pr-review-map/core';
+	import type {
+		ReviewEstimate,
+		ReviewProblem,
+		ReviewStatus,
+		ReviewStep
+	} from '@pr-review-map/core';
 	import { invalidateAll } from '$app/navigation';
 	import Button from '#lib/components/Button.svelte';
+	import StartReview from '#lib/components/StartReview.svelte';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 	import { problemNotices, type Notice } from '#lib/problem-notices.ts';
 
 	type Props = {
 		reviewId: string;
+		pullRequest: string | undefined;
 		status: ReviewStatus;
+		step: ReviewStep | null;
+		stepDone: number;
+		stepTotal: number;
 		problem: ReviewProblem | null;
 		retryAt: Date | null;
 		estimate: ReviewEstimate | null;
@@ -17,8 +27,27 @@
 		workerRunning: boolean;
 	};
 
-	let { reviewId, status, problem, retryAt, estimate, provider, model, workerRunning }: Props =
-		$props();
+	let {
+		reviewId,
+		pullRequest,
+		status,
+		step,
+		stepDone,
+		stepTotal,
+		problem,
+		retryAt,
+		estimate,
+		provider,
+		model,
+		workerRunning
+	}: Props = $props();
+
+	const stepLabels: Record<ReviewStep, () => string> = {
+		collect: m.step_collect,
+		analyze: m.step_analyze,
+		verify: m.step_verify,
+		map: m.step_map
+	};
 
 	const REFRESH_MS = 3000;
 	const timeFormat = new Intl.DateTimeFormat(getLocale(), {
@@ -45,11 +74,24 @@
 		if (!unfinished) {
 			return;
 		}
-		const timer = setInterval(() => void invalidateAll(), REFRESH_MS);
-		return () => clearInterval(timer);
+		let timer: ReturnType<typeof setInterval> | undefined;
+		const stopChecking = () => {
+			clearInterval(timer);
+			timer = undefined;
+		};
+		const source = new EventSource(`/api/reviews/${reviewId}/events`);
+		source.onopen = stopChecking;
+		source.onmessage = () => void invalidateAll();
+		source.onerror = () => {
+			timer ??= setInterval(() => void invalidateAll(), REFRESH_MS);
+		};
+		return () => {
+			source.close();
+			stopChecking();
+		};
 	});
 
-	const canResume = $derived(!unfinished && provider !== null);
+	const canResume = $derived(!unfinished && provider !== null && problem !== 'new-commit');
 	let resumeFailed = $state(false);
 
 	async function resume() {
@@ -66,6 +108,12 @@
 <div role="status" class="mt-8 border-l-4 border-ink pl-4">
 	<h2 class="text-lg font-bold">{notice.title()}</h2>
 	<p class="mt-1">{notice.next()}</p>
+	{#if status === 'running' && step}
+		<p class="mt-1 font-medium">
+			{stepLabels[step]()}
+			{stepTotal > 1 ? m.step_part({ part: stepDone + 1, total: stepTotal }) : ''}
+		</p>
+	{/if}
 	{#if retryAt}
 		<p class="mt-1">{m.progress_retry_at({ time: timeFormat.format(retryAt) })}</p>
 	{/if}
@@ -97,6 +145,9 @@
 {/if}
 {#if unfinished && !workerRunning}
 	<p role="alert" class="mt-4 font-medium">{m.worker_stopped()}</p>
+{/if}
+{#if problem === 'new-commit' && pullRequest}
+	<StartReview {pullRequest} label={m.version_review_newest()} />
 {/if}
 <div class="mt-6 flex flex-wrap gap-3">
 	{#if canResume}

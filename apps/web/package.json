@@ -10,7 +10,7 @@
 	"scripts": {
 		"dev": "node --env-file-if-exists=../../.env node_modules/vite/bin/vite.js dev",
 		"build": "vite build",
-		"start": "HOST=127.0.0.1 PORT=5180 BODY_SIZE_LIMIT=6M node --env-file-if-exists=../../.env build",
+		"start": "HOST=127.0.0.1 PORT=5180 BODY_SIZE_LIMIT=6M SHUTDOWN_TIMEOUT=1 node --env-file-if-exists=../../.env build",
 		"prepare": "svelte-kit sync",
 		"check": "paraglide-js compile --project ./project.inlang --outdir ./src/lib/paraglide --emit-ts-declarations && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
 		"test": "vitest run",

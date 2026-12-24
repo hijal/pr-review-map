@@ -6,9 +6,14 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
+	type Props = { pullRequest?: string; label?: string; isRepeat?: boolean };
+
+	// With a pull request there is only a button, without one the person types a link
+	let { pullRequest, label = m.start_button(), isRepeat = false }: Props = $props();
 	const id = $props.id();
 
-	let link = $state('');
+	let typedLink = $state('');
+	const link = $derived(pullRequest ?? typedLink);
 	let starting = $state(false);
 	let problem = $state('');
 	let privateProvider = $state('');
@@ -26,7 +31,7 @@
 			const response = await fetch('/api/reviews', {
 				method: 'POST',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ link, sendPrivate })
+				body: JSON.stringify({ link, sendPrivate, isRepeat })
 			});
 			if (response.ok) {
 				const review = (await response.json()) as { id: string };
@@ -67,20 +72,24 @@
 	}
 </script>
 
-<form class="mt-6" onsubmit={submit}>
-	<label for={id} class="mb-2 block font-medium">{m.start_label()}</label>
+<form class={pullRequest ? 'mt-4' : 'mt-6'} onsubmit={submit}>
+	{#if !pullRequest}
+		<label for={id} class="mb-2 block font-medium">{m.start_label()}</label>
+	{/if}
 	<div class="flex flex-wrap gap-3">
-		<input
-			{id}
-			type="url"
-			required
-			maxlength="500"
-			bind:value={link}
-			oninput={() => (privateProvider = '')}
-			class="min-h-11 min-w-0 flex-1 basis-60 rounded border border-ink px-3"
-		/>
+		{#if !pullRequest}
+			<input
+				{id}
+				type="url"
+				required
+				maxlength="500"
+				bind:value={typedLink}
+				oninput={() => (privateProvider = '')}
+				class="min-h-11 min-w-0 flex-1 basis-60 rounded border border-ink px-3"
+			/>
+		{/if}
 		<Button type="submit" disabled={starting}>
-			{starting ? m.starting() : m.start_button()}
+			{starting ? m.starting() : label}
 		</Button>
 	</div>
 	{#if problem}
