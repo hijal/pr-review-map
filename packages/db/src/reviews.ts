@@ -71,12 +71,12 @@ export function findExampleId(db: Database) {
 
 export function getReview(db: Pick<Database, 'select'>, id: string) {
 	const row = db
-		.select({ result: reviews.result, state: reviewState })
+		.select({ review: reviews, state: reviewState })
 		.from(reviews)
 		.leftJoin(reviewState, eq(reviewState.reviewId, reviews.id))
 		.where(eq(reviews.id, id))
 		.get();
-	if (!row?.result) {
+	if (!row) {
 		return undefined;
 	}
 
@@ -85,7 +85,8 @@ export function getReview(db: Pick<Database, 'select'>, id: string) {
 		dismissed: row.state?.dismissed ?? [],
 		notes: row.state?.notes ?? ''
 	};
-	return { result: row.result, state };
+	const { repo, number, title, status, error, result } = row.review;
+	return { repo, number, title, status, error, result, state };
 }
 
 export function updateReviewState(
@@ -95,7 +96,7 @@ export function updateReviewState(
 ): 'updated' | 'not-found' | 'unknown-item' {
 	return db.transaction((tx) => {
 		const review = getReview(tx, id);
-		if (!review) {
+		if (!review?.result) {
 			return 'not-found';
 		}
 

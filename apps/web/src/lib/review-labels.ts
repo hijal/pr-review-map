@@ -34,3 +34,17 @@ export const fileStatusLabels: Record<ReviewResult['files'][number]['status'], L
 	renamed: m.status_renamed,
 	deleted: m.status_deleted
 };
+
+export const reachLabels: Record<ReviewResult['security']['reaches'][number]['area'], Label> = {
+	internet: m.reach_internet,
+	secrets: m.reach_secrets,
+	programs: m.reach_programs,
+	files: m.reach_files,
+	'sent-out': m.reach_sent_out
+};
+
+export const testResultLabels: Record<ReviewResult['tests'][number]['result'], Label> = {
+	'not-run': m.test_not_run,
+	passed: m.test_passed,
+	failed: m.test_failed
+};

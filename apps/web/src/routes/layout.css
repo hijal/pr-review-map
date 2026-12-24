@@ -9,6 +9,20 @@
 }
 
 @layer base {
+	:root {
+		color-scheme: light dark;
+	}
+
+	@media (prefers-color-scheme: dark) {
+		:root {
+			--color-surface: #111111;
+			--color-ink: #f2f2f2;
+			--color-muted: #ababab;
+			--color-line: #444444;
+			--color-accent: #ff6b7d;
+		}
+	}
+
 	body {
 		@apply bg-surface text-ink;
 	}

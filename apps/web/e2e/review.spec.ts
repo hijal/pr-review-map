@@ -1,0 +1,62 @@
+import path from 'node:path';
+import { EXAMPLE_FILE, expect, removeReview, test } from './fixtures.ts';
+
+let reviewId: string;
+
+test.beforeEach(async ({ page }) => {
+	await page.goto('/import');
+	await page.getByLabel('Review file').setInputFiles(EXAMPLE_FILE);
+	await page.getByRole('button', { name: 'Import' }).click();
+	await expect(page).toHaveURL(/\/reviews\/[0-9a-f-]{36}$/);
+	reviewId = path.basename(new URL(page.url()).pathname);
+});
+
+test.afterEach(() => {
+	removeReview(reviewId);
+});
+
+test('ticks, dismissals and notes are still there after a reload', async ({ page }) => {
+	await page.getByLabel('Mark src/uploads/save-photo.ts as read').check();
+	await expect(page.getByText('601 of 665 added lines left to read')).toBeVisible();
+	await page.getByRole('button', { name: 'Dismiss Only a normal photo is tested' }).click();
+	await page.getByLabel('Only you can see these').fill('Ask about old links');
+	await page.getByRole('button', { name: 'Save notes' }).click();
+	await expect(page.getByText('Notes saved.')).toBeVisible();
+
+	await page.reload();
+	await expect(page.getByLabel('Mark src/uploads/save-photo.ts as read')).toBeChecked();
+	await expect(page.getByText('Dismissed: 1')).toBeVisible();
+	await expect(page.getByLabel('Only you can see these')).toHaveValue('Ask about old links');
+});
+
+test('filters stay in the address', async ({ page }) => {
+	await page.getByLabel('Severity').selectOption('High');
+	await expect(page).toHaveURL(/severity=high/);
+	await page.reload();
+	await expect(page.getByRole('article')).toHaveCount(1);
+});
+
+test('the map and tour work with a keyboard', async ({ page }) => {
+	const box = page.getByRole('button', { name: 'Save photo High risk' });
+	await box.focus();
+	await page.keyboard.press('Enter');
+	await expect(box).toHaveAttribute('aria-expanded', 'true');
+	await expect(page.getByText('Writes the photo to disk and records it')).toBeVisible();
+
+	await page.getByRole('button', { name: 'Next' }).focus();
+	await page.keyboard.press('Space');
+	await expect(page.getByText('Step 2 of 5')).toBeVisible();
+	await page.getByRole('button', { name: 'Play' }).focus();
+	await page.keyboard.press('Enter');
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
+});
+
+test('a review can be found and deleted', async ({ page }) => {
+	await page.goto('/reviews?q=parcel');
+	page.on('dialog', (dialog) => dialog.accept());
+	const deleteButtons = page.getByRole('button', { name: 'Delete Example: add delivery photos' });
+	const count = await deleteButtons.count();
+	await deleteButtons.first().click();
+	await expect(deleteButtons).toHaveCount(count - 1);
+});
