@@ -290,5 +290,8 @@
 	"demo_notice": "This is a read-only demo. The review is about an invented project, and nothing you do here is saved.",
 	"start_too_large": "This pull request is too big for GitHub to compare. Try a smaller one.",
 	"start_github_error": "GitHub answered with an error. Try again in a few minutes.",
-	"start_no_answer": "The app didn't answer. Check that it is still running, then try again."
+	"start_no_answer": "The app didn't answer. Check that it is still running, then try again.",
+	"home_headline": "See the whole pull request, not just the diff.",
+	"home_subtitle": "Paste a GitHub PR link to map how files connect, follow a guided tour, and inspect evidence-backed findings before you merge.",
+	"open_pr_github": "Open PR on GitHub"
 }

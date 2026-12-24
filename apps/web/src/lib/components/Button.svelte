@@ -14,7 +14,7 @@
 
 <button
 	class={[
-		'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-4 text-sm font-medium shadow-2xs transition-colors disabled:cursor-default disabled:opacity-55 motion-reduce:transition-none',
+		'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-md border px-4 text-sm font-medium shadow-2xs transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] disabled:cursor-default disabled:opacity-55 disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100',
 		styles[variant]
 	]}
 	{...rest}

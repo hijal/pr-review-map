@@ -16,7 +16,7 @@
 		spellcheck="false"
 		autocomplete="off"
 		bind:value
-		class="min-h-11 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink shadow-2xs hover:border-line-strong"
+		class="min-h-11 w-full rounded-md border border-line bg-surface px-3 text-sm text-ink shadow-2xs transition-colors duration-150 hover:border-line-strong motion-reduce:transition-none"
 		{...rest}
 	/>
 </div>
