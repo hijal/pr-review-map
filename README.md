@@ -36,6 +36,12 @@ Private repositories go only to a paid Gemini key or to a provider you have appr
 
 `pnpm test:e2e` checks the app in Chrome at three sizes and in both themes, including accessibility. It needs Chrome installed, and port 5180 must be free, so stop the app first.
 
+## Demo
+
+`pnpm demo:build` makes a read-only page of the example review in `apps/web/build-demo`. It needs no server, worker or keys, so any static host can serve it, also from a subfolder. Opening the file directly doesn't work, because browsers block scripts there.
+
+If your host lets you set headers, add `Content-Security-Policy: frame-ancestors 'none'` so other sites can't embed the page. The rest of the policy is already in the page.
+
 ## Comparing models
 
 `pnpm eval --provider openrouter --model name:free` reviews a public pull request with four known problems, and shows how many requests it may need before it sends any. Only free models are allowed, and its requests count towards your daily limit. If a limit stops it, run the same command again to go on.
@@ -45,3 +51,7 @@ Private repositories go only to a paid Gemini key or to a provider you have appr
 ## Your data
 
 Reviews are kept in `.pr-review-map` in your home folder. To use another folder, copy `.env.example` to `.env` and set `DATA_DIR`.
+
+## Licence
+
+[MIT](LICENSE)

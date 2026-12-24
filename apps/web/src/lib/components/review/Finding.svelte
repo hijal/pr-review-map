@@ -9,7 +9,7 @@
 	type Props = {
 		finding: ReviewResult['findings'][number];
 		onselectfile: (path: string) => void;
-		ondismiss: () => void;
+		ondismiss?: () => void;
 	};
 
 	let { finding, onselectfile, ondismiss }: Props = $props();
@@ -41,9 +41,11 @@
 		<CodeBlock label={m.fix_before()} code={finding.fix.before} />
 		<CodeBlock label={m.fix_after()} code={finding.fix.after} />
 	{/if}
-	<div class="mt-4">
-		<Button aria-label={m.dismiss_name({ title: finding.title })} onclick={ondismiss}>
-			{m.dismiss()}
-		</Button>
-	</div>
+	{#if ondismiss}
+		<div class="mt-4">
+			<Button aria-label={m.dismiss_name({ title: finding.title })} onclick={ondismiss}>
+				{m.dismiss()}
+			</Button>
+		</div>
+	{/if}
 </article>

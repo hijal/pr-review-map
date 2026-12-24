@@ -1,28 +1,14 @@
-import AxeBuilder from '@axe-core/playwright';
-import type { Page } from '@playwright/test';
 import {
 	addOutdatedReview,
 	addStoppedReview,
 	addUnfinishedReview,
+	checkPage,
 	expect,
 	NEWEST_COMMIT,
 	removeReview,
 	startRunningReview,
 	test
 } from './fixtures.ts';
-
-const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
-
-async function checkPage(page: Page) {
-	const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
-	expect(violations.map(({ id, nodes }) => ({ id, html: nodes.map((n) => n.html) }))).toEqual([]);
-	await expect(page.locator('[style]:not(#svelte-announcer)')).toHaveCount(0);
-
-	const overflow = await page.evaluate(
-		() => document.documentElement.scrollWidth - document.documentElement.clientWidth
-	);
-	expect(overflow).toBe(0);
-}
 
 test('home, list, import and settings pages', async ({ page }) => {
 	for (const path of ['/', '/reviews', '/import', '/settings']) {

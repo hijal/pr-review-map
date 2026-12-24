@@ -16,7 +16,7 @@
 		files: ReviewResult['files'];
 		findings: ReviewResult['findings'];
 		filesRead: string[];
-		onread: (path: string, read: boolean) => void;
+		onread?: (path: string, read: boolean) => void;
 	};
 
 	let { reviewId, files, findings, filesRead, onread }: Props = $props();
@@ -59,25 +59,29 @@
 				class="min-h-11 w-full rounded border border-ink px-3"
 			/>
 		</div>
-		<label class="flex min-h-11 cursor-pointer items-center gap-2">
-			<input
-				type="checkbox"
-				checked={unreadOnly}
-				onchange={(event) =>
-					setReviewParams(reviewId, { unread: event.currentTarget.checked ? '1' : '' })}
-				class="size-5 accent-ink"
-			/>
-			{m.files_unread_only()}
-		</label>
+		{#if onread}
+			<label class="flex min-h-11 cursor-pointer items-center gap-2">
+				<input
+					type="checkbox"
+					checked={unreadOnly}
+					onchange={(event) =>
+						setReviewParams(reviewId, { unread: event.currentTarget.checked ? '1' : '' })}
+					class="size-5 accent-ink"
+				/>
+				{m.files_unread_only()}
+			</label>
+		{/if}
 	</div>
-	<p role="status" class="my-3 text-sm text-muted">
-		{m.files_lines_left({
-			left: numberFormat.format(linesLeft),
-			total: numberFormat.format(totalLines)
-		})}
-	</p>
+	{#if onread}
+		<p role="status" class="my-3 text-sm text-muted">
+			{m.files_lines_left({
+				left: numberFormat.format(linesLeft),
+				total: numberFormat.format(totalLines)
+			})}
+		</p>
+	{/if}
 
-	<ul class="divide-y divide-line border-y border-line">
+	<ul class={['divide-y divide-line border-y border-line', !onread && 'mt-3']}>
 		{#each matching.slice(0, shownCount) as file (file.path)}
 			<FileRow
 				{file}
@@ -85,7 +89,7 @@
 				findingCount={findings.filter((finding) => finding.path === file.path).length}
 				read={read.has(file.path)}
 				selected={file.path === selected}
-				onread={(value: boolean) => onread(file.path, value)}
+				onread={onread && ((value: boolean) => onread(file.path, value))}
 				onselect={() =>
 					setReviewParams(reviewId, { file: file.path === selected ? '' : file.path })}
 			/>
