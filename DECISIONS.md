@@ -119,3 +119,11 @@ The demo is built from a separate small set of routes, so the API, settings and 
 ## Only an invented project in the demo
 
 The demo review is about a made-up project, so it contains nobody else's code and needs no attribution.
+
+## Code colours without HTML from the highlighter
+
+Shiki runs on the server and only says which part of the code is a keyword, a string and so on. The page prints those parts as plain text with its own classes, so it needs no `{@html}` and no inline styles. Very long code is shown without colours.
+
+## The Bangla font comes with the app
+
+Many computers have no good Bangla font, and loading one from another website would tell that site when the app is used. Only Bangla letters use it, so an English page doesn't download it.

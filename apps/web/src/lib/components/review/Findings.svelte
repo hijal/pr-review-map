@@ -4,6 +4,7 @@
 	import Filter from '#lib/components/Filter.svelte';
 	import Panel from '#lib/components/Panel.svelte';
 	import Finding from '#lib/components/review/Finding.svelte';
+	import type { ReviewCode } from '#lib/code-tokens.ts';
 	import { formatFindingsComment } from '#lib/findings-comment.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { severityLabels, typeLabels } from '#lib/review-labels.ts';
@@ -12,12 +13,13 @@
 	type Props = {
 		reviewId: string;
 		findings: ReviewResult['findings'];
+		code: ReviewCode;
 		dismissed: string[];
 		onselectfile: (path: string) => void;
 		ondismiss?: (id: string, dismissed: boolean) => void;
 	};
 
-	let { reviewId, findings, dismissed, onselectfile, ondismiss }: Props = $props();
+	let { reviewId, findings, code, dismissed, onselectfile, ondismiss }: Props = $props();
 
 	const severity = $derived(getChoice('severity', RISKS));
 	const type = $derived(getChoice('type', FINDING_TYPES));
@@ -73,6 +75,7 @@
 			{#each shown as finding (finding.id)}
 				<Finding
 					{finding}
+					code={code.get(finding.id)}
 					{onselectfile}
 					ondismiss={ondismiss && (() => ondismiss(finding.id, true))}
 				/>

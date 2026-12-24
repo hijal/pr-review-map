@@ -130,6 +130,9 @@ test('the language can be changed', async ({ page }) => {
 	await page.getByLabel('Language of the app and new reviews').selectOption('bn');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('সেটিংস');
 	await expect(page.locator('html')).toHaveAttribute('lang', 'bn');
+	expect(
+		await page.evaluate(() => document.fonts.check('16px "Noto Sans Bengali Variable"', 'সেটিংস'))
+	).toBe(true);
 	await checkPage(page);
 });
 

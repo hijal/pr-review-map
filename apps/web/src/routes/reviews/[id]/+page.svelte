@@ -27,7 +27,7 @@
 	{#if pullRequest}
 		<ReviewVersion reviewId={params.id} reviewedAt={data.result.reviewedAt} {pullRequest} />
 	{/if}
-	<ReviewContent reviewId={params.id} review={data.result} state={data.state} />
+	<ReviewContent reviewId={params.id} review={data.result} code={data.code} state={data.state} />
 {:else}
 	<ReviewProgress
 		reviewId={params.id}

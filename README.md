@@ -140,4 +140,4 @@ Claude Code wrote most of the code from my spec, one step at a time. I approved 
 
 ## Licence
 
-[MIT](LICENSE)
+[MIT](LICENSE). The included Bangla font, Noto Sans Bengali, is under the [SIL Open Font License](https://openfontlicense.org).

@@ -4,8 +4,9 @@
 	import ReviewContent from '#lib/components/review/ReviewContent.svelte';
 	import Verdict from '#lib/components/review/Verdict.svelte';
 	import { m } from '#lib/paraglide/messages.js';
+	import type { ReviewCode } from '#lib/code-tokens.ts';
 
-	type Props = { data: { review: ReviewResult }; params: { id: string } };
+	type Props = { data: { review: ReviewResult; code: ReviewCode }; params: { id: string } };
 
 	let { data, params }: Props = $props();
 
@@ -29,7 +30,7 @@
 
 <!-- Filters live in the address, which can't be read while the page is built -->
 {#if ready}
-	<ReviewContent reviewId={params.id} {review} />
+	<ReviewContent reviewId={params.id} {review} code={data.code} />
 {:else}
 	<Verdict verdict={review.verdict} totals={review.totals} />
 {/if}
