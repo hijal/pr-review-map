@@ -25,7 +25,8 @@
 			body: file
 		});
 		if (response.ok) {
-			await goto(resolve('/reviews'));
+			const { id } = (await response.json()) as { id: string };
+			await goto(resolve('/reviews/[id]', { id }));
 			return;
 		}
 		const failure = (await response.json()) as ImportFailure;

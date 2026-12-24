@@ -4,6 +4,7 @@
 	import Button from '#lib/components/Button.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { resolve } from '$app/paths';
 
 	let { reviews }: { reviews: ReviewSummary[] } = $props();
 
@@ -38,7 +39,9 @@
 	{#each reviews as review (review.id)}
 		<li class="flex flex-wrap items-center justify-between gap-3 py-4">
 			<div class="min-w-0 flex-1 basis-60">
-				<h3 class="font-medium wrap-anywhere">{review.title}</h3>
+				<h3 class="font-medium wrap-anywhere">
+					<a class="underline" href={resolve('/reviews/[id]', { id: review.id })}>{review.title}</a>
+				</h3>
 				<p class="text-sm wrap-anywhere text-muted">
 					{review.repo}{review.number === null ? '' : ` #${review.number}`} ·
 					{statusLabels[review.status]()} ·

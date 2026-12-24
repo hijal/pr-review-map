@@ -23,3 +23,11 @@ One person uses the app on one computer, so a single file is enough and there is
 ## Pages use the same API
 
 Importing and deleting go through `/api/reviews`, so there is one place that checks the input. Imports must be sent as `application/json`, which another website can't do without the browser asking the app first.
+
+## Ticks are saved one at a time
+
+The page sends only what changed, such as one file marked as read. Two open tabs then don't undo each other's ticks, which would happen if each sent its whole list.
+
+## Language in a cookie
+
+Addresses stay the same in every language, so a link to a review doesn't depend on who opens it. English is the default.
