@@ -39,3 +39,11 @@ Some browser voices, such as Google's in Chrome, work by sending the text to a s
 ## A small map instead of a graph library
 
 The boxes are normal HTML buttons in a grid, so they work with a keyboard and on a phone. Only the lines are SVG, and they are hidden on small screens. The same links are always listed as text.
+
+## Reading a pull request without checking it out
+
+The two commits are fetched into a bare temporary folder and read with git commands, so no file from the pull request is ever written as a real file or run. Hooks, submodules, LFS and the user's own git settings are turned off. The folder is removed when the work ends, also after an error.
+
+## Hiding too much rather than too little
+
+Secrets are replaced before text is stored or sent to an AI. Pattern matching can't find every secret, and it sometimes hides a harmless value. A harmless value is the better mistake.

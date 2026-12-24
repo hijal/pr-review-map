@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+import { hideSecrets, isSecretFile } from './redact.ts';
+
+describe('isSecretFile', () => {
+	it.each(['.env', 'app/.env.production', 'certs/server.pem', 'home/.ssh/id_rsa', '.npmrc'])(
+		'skips %s',
+		(path) => {
+			expect(isSecretFile(path)).toBe(true);
+		}
+	);
+
+	it.each(['.env.example', 'src/environment.ts', 'docs/pem.md', 'src/credentials/index.ts'])(
+		'reads %s',
+		(path) => {
+			expect(isSecretFile(path)).toBe(false);
+		}
+	);
+});
+
+describe('hideSecrets', () => {
+	it.each([
+		["const password = 'hunter2!';", "const password = '[hidden]';"],
+		['{ "apiKey": "abcd-1234" }', '{ "apiKey": "[hidden]" }'],
+		['+DB_PASSWORD=s3cretValue', '+DB_PASSWORD=[hidden]'],
+		['  client_secret: a1b2c3d4e5', '  client_secret: [hidden]'],
+		['postgres://app:hunter2@db/main', 'postgres://app:[hidden]@db/main'],
+		['Authorization: Bearer abcdefghijklmnop1234', 'Authorization: Bearer [hidden]'],
+		[`see ghp_${'a1'.repeat(18)} here`, 'see [hidden] here']
+	])('hides the value in %s', (text, expected) => {
+		expect(hideSecrets(text)).toBe(expected);
+	});
+
+	it.each([
+		'const token = getToken(request);',
+		'password: string;',
+		'if (token === undefined) {',
+		'const maxTokens = 4000;',
+		'const secret = `${prefix}-name`;'
+	])('leaves %s alone', (text) => {
+		expect(hideSecrets(text)).toBe(text);
+	});
+
+	it('hides a private key without changing the line numbers', () => {
+		const key = '-----BEGIN RSA PRIVATE KEY-----\nabc\ndef\n-----END RSA PRIVATE KEY-----';
+		expect(hideSecrets(`before\n${key}\nafter`).split('\n')).toEqual([
+			'before',
+			...Array<string>(4).fill('[hidden]'),
+			'after'
+		]);
+	});
+});
