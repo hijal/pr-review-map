@@ -56,6 +56,10 @@ Reviews run in their own process, so closing the browser or an error in a review
 
 Gemini has its own API. OpenRouter and many others share the OpenAI format, so one adapter with a base URL and a key covers them all, and a new provider needs no code. Both use plain `fetch`, because the app needs one request from each API and an SDK would add a lot for that. The spec starts with these two because Gemini has a free tier and OpenRouter has free models from many makers.
 
+## OpenCode is left out
+
+Its free models work only inside the OpenCode app, and other apps get an error without a paid plan. Pretending to be that app would be wrong, so it isn't offered.
+
 ## Google is asked not to store requests
 
 Gemini's Interactions API keeps every request by default. The app sends `store: false` and sends the whole conversation each time instead.
