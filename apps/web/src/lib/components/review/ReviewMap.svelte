@@ -25,6 +25,7 @@
 		review.nodes.find((node) => node.id === page.url.searchParams.get('node'))
 	);
 	const highlighted = $derived(selected ? [selected.id] : (getTourStep(review.tour)?.nodes ?? []));
+	const hasHighlight = $derived(highlighted.length > 0);
 	const connections = $derived(
 		review.edges.map((edge) => ({
 			...edge,
@@ -101,18 +102,20 @@
 				{#each [false, true] as isActivePass (isActivePass)}
 					{#each paths as path, index (index)}
 						{const edge = $derived(review.edges[index])}
-						{const active = $derived(selected?.id === edge.from || selected?.id === edge.to)}
+						{const active = $derived(
+							highlighted.includes(edge.from) || highlighted.includes(edge.to)
+						)}
 						{#if active === isActivePass}
 							<path
 								d={path}
 								stroke-linecap="round"
 								stroke-linejoin="round"
 								class={[
-									'fill-none stroke-[1.5]',
+									'fill-none stroke-[1.5] transition-[stroke,opacity] duration-200 ease-out motion-reduce:transition-none',
 									active
-										? 'stroke-accent'
-										: selected
-											? 'stroke-muted opacity-35'
+										? 'stroke-accent opacity-100'
+										: hasHighlight
+											? 'stroke-muted opacity-25'
 											: 'stroke-muted opacity-75'
 								]}
 								stroke-dasharray={edge.kind === 'test' ? '4 4' : undefined}
@@ -139,6 +142,8 @@
 						<ul class="relative space-y-3">
 							{#each review.nodes.filter((node) => node.layer === layer.id) as node (node.id)}
 								{const risk = $derived(nodeRisk(node.files))}
+								{const isHighlighted = $derived(highlighted.includes(node.id))}
+								{const isDimmed = $derived(hasHighlight && !isHighlighted)}
 								<li>
 									<button
 										bind:this={boxes[indexes.get(node.id) ?? 0]}
@@ -146,16 +151,19 @@
 										aria-controls={node.id === selected?.id ? detailsId : undefined}
 										onclick={() => select(node.id)}
 										class={[
-											'min-h-11 w-full cursor-pointer rounded-md border bg-surface p-2.5 text-left shadow-2xs transition-colors motion-reduce:transition-none',
-											highlighted.includes(node.id)
-												? 'border-accent ring-2 ring-accent/25'
-												: 'border-line hover:border-line-strong hover:bg-subtle'
+											'min-h-11 w-full cursor-pointer rounded-md border p-2.5 text-left transition-all duration-200 ease-out motion-reduce:transition-none',
+											isHighlighted
+												? '-translate-y-0.5 border-accent bg-surface shadow-sm ring-2 ring-accent/30'
+												: isDimmed
+													? 'scale-[0.98] border-line-subtle bg-subtle shadow-none hover:scale-100 hover:border-line-strong hover:bg-surface'
+													: 'border-line bg-surface shadow-2xs hover:border-line-strong hover:bg-subtle'
 										]}
 									>
 										<span
 											class={[
-												'block leading-snug font-semibold wrap-anywhere text-ink',
-												review.layers.length >= 5 ? 'text-xs' : 'text-sm'
+												'block leading-snug font-semibold wrap-anywhere transition-colors duration-200 motion-reduce:transition-none',
+												review.layers.length >= 5 ? 'text-xs' : 'text-sm',
+												isDimmed ? 'text-muted' : 'text-ink'
 											]}
 										>
 											{node.label}
@@ -163,12 +171,14 @@
 										{#if risk}
 											<span
 												class={[
-													'mt-1.5 inline-block rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap',
-													risk === 'high'
-														? 'border-accent-line bg-accent-bg text-accent'
-														: risk === 'medium'
-															? 'border-attention-line bg-attention-bg text-attention'
-															: 'border-line bg-subtle text-muted'
+													'mt-1.5 inline-block rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-colors duration-200 motion-reduce:transition-none',
+													isDimmed
+														? 'border-line-subtle bg-surface text-muted'
+														: risk === 'high'
+															? 'border-accent-line bg-accent-bg text-accent'
+															: risk === 'medium'
+																? 'border-attention-line bg-attention-bg text-attention'
+																: 'border-line bg-subtle text-muted'
 												]}
 											>
 												{riskLabels[risk]()}
@@ -219,14 +229,14 @@
 			<ul class="divide-y divide-line-subtle border-t border-line-subtle">
 				{#each connections as connection, index (index)}
 					{const isActive = $derived(
-						selected?.id === connection.from || selected?.id === connection.to
+						highlighted.includes(connection.from) || highlighted.includes(connection.to)
 					)}
 					<li class={['px-4 py-3', isActive && 'bg-subtle/50']}>
 						<div class="flex flex-wrap items-center gap-2">
 							<span
 								class={[
 									'inline-flex rounded-md border px-2 py-0.5 text-xs font-semibold wrap-anywhere',
-									selected?.id === connection.from
+									highlighted.includes(connection.from)
 										? 'border-accent-line bg-accent-bg text-accent'
 										: 'border-line bg-subtle text-ink'
 								]}
@@ -249,7 +259,7 @@
 							<span
 								class={[
 									'inline-flex rounded-md border px-2 py-0.5 text-xs font-semibold wrap-anywhere',
-									selected?.id === connection.to
+									highlighted.includes(connection.to)
 										? 'border-accent-line bg-accent-bg text-accent'
 										: 'border-line bg-subtle text-ink'
 								]}
