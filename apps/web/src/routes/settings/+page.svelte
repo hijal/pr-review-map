@@ -131,6 +131,7 @@
 			spaced={false}
 			today={data.usageToday}
 			monthlyCost={data.monthlyCost}
+			hasUnknownCost={data.hasUnknownCost}
 			monthlyCostLimit={data.settings.monthlyCostLimit}
 			resetsAt={data.usageResetsAt}
 		/>
