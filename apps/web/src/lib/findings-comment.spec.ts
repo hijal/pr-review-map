@@ -1,6 +1,6 @@
 import type { ReviewResult } from '@pr-review-map/core';
 import { describe, expect, it } from 'vitest';
-import { formatFindingsComment } from './findings-comment.ts';
+import { formatFindingComment, formatFindingsComment } from './findings-comment.ts';
 
 const finding: ReviewResult['findings'][number] = {
 	id: 'a',
@@ -28,5 +28,26 @@ describe('formatFindingsComment', () => {
 
 	it('leaves out the line when there is none', () => {
 		expect(formatFindingsComment([{ ...finding, line: null }])).toContain('`src/save.ts`');
+	});
+});
+
+describe('formatFindingComment', () => {
+	const withFix: ReviewResult['findings'][number] = {
+		...finding,
+		fix: {
+			before: 'path.join(dir, name)',
+			after: 'path.join(dir, safeName)',
+			note: 'Use a generated name.'
+		}
+	};
+
+	it('uses a GitHub suggestion block when a fix has a line', () => {
+		expect(formatFindingComment(withFix)).toContain('```suggestion\npath.join(dir, safeName)\n```');
+	});
+
+	it('uses a plain code block when a fix has no line', () => {
+		const comment = formatFindingComment({ ...withFix, line: null });
+		expect(comment).toContain('```\npath.join(dir, safeName)\n```');
+		expect(comment).not.toContain('```suggestion');
 	});
 });

@@ -8,18 +8,20 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { setReviewParams } from '#lib/url-params.ts';
+	import { githubFilePath } from '#lib/github-link.ts';
 
 	const PAGE_SIZE = 200;
 
 	type Props = {
 		reviewId: string;
+		pr: ReviewResult['pr'];
 		files: ReviewResult['files'];
 		findings: ReviewResult['findings'];
 		filesRead: string[];
 		onread?: (path: string, read: boolean) => void;
 	};
 
-	let { reviewId, files, findings, filesRead, onread }: Props = $props();
+	let { reviewId, pr, files, findings, filesRead, onread }: Props = $props();
 	const searchId = $props.id();
 	const numberFormat = new Intl.NumberFormat(getLocale());
 
@@ -127,6 +129,13 @@
 				{file}
 				buttonId={fileButtonId(file.path)}
 				findingCount={findings.filter((finding) => finding.path === file.path).length}
+				githubPath={githubFilePath(
+					pr,
+					file.status === 'deleted' ? (file.oldPath ?? file.path) : file.path,
+					{
+						isDeleted: file.status === 'deleted'
+					}
+				)}
 				read={read.has(file.path)}
 				selected={file.path === selected}
 				onread={onread && ((value: boolean) => onread(file.path, value))}

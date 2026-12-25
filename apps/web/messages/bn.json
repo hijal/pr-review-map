@@ -295,5 +295,10 @@
 	"home_subtitle": "একটি GitHub PR লিংক দিন—ফাইলগুলো কীভাবে যুক্ত আছে তার ম্যাপ, ধাপে ধাপে ট্যুর এবং প্রমাণসহ সমস্যাগুলো মার্জের আগেই দেখে নিন।",
 	"open_pr_github": "GitHub-এ PR খুলুন",
 	"dropped_title": "যাচাইয়ে বাদ পড়া: {count}",
-	"dropped_help": "এই রিভিউ সেভ করার আগেই যাচাই করে এগুলো বাদ দেওয়া হয়েছে।"
+	"dropped_help": "এই রিভিউ সেভ করার আগেই যাচাই করে এগুলো বাদ দেওয়া হয়েছে।",
+	"copy_finding": "মন্তব্য কপি করুন",
+	"copy_finding_name": "{title}-এর মন্তব্য কপি করুন",
+	"copied_short": "কপি হয়েছে।",
+	"open_file_github": "GitHub-এ দেখুন",
+	"open_file_github_name": "GitHub-এ {path} দেখুন"
 }
