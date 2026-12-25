@@ -9,13 +9,6 @@
 
 	let { sectionId, spaced = true }: Props = $props();
 
-	const keyLabels: Record<ConnectionChecks['keys'][number]['result'], () => string> = {
-		works: m.check_works,
-		missing: m.check_missing,
-		refused: m.check_refused,
-		unreachable: m.check_unreachable
-	};
-
 	const toneStyles: Record<Tone, { badge: string; dot: string }> = {
 		ok: { badge: 'border-success-line bg-success-bg text-success', dot: 'bg-success' },
 		warn: { badge: 'border-attention-line bg-attention-bg text-attention', dot: 'bg-attention' },
@@ -47,16 +40,7 @@
 				result: found(checks.worker),
 				tone: checks.worker ? 'ok' : 'bad'
 			},
-			...checks.keys.map((key) => {
-				const free = 'freeRequests' in key ? key.freeRequests : undefined;
-				const tone: Tone =
-					key.result === 'works' ? 'ok' : key.result === 'missing' ? 'warn' : 'bad';
-				return {
-					label: m.check_key({ provider: key.provider }),
-					result: keyLabels[key.result]() + (free ? `. ${m.check_free_left(free)}` : ''),
-					tone
-				};
-			})
+			getAiRow(checks.ai)
 		];
 	});
 
@@ -74,6 +58,23 @@
 		} finally {
 			checking = false;
 		}
+	}
+
+	function getAiRow(ai: ConnectionChecks['ai']): { label: string; result: string; tone: Tone } {
+		if (!ai) {
+			return { label: m.ai_title(), result: m.ai_none(), tone: 'warn' };
+		}
+		const labels: Record<typeof ai.result, () => string> = {
+			works: m.check_works,
+			'missing-key': () => m.key_missing({ name: ai.keyName }),
+			refused: m.check_refused,
+			failed: m.check_unreachable
+		};
+		return {
+			label: m.check_key({ provider: ai.provider }),
+			result: labels[ai.result](),
+			tone: ai.result === 'works' ? 'ok' : 'bad'
+		};
 	}
 </script>
 

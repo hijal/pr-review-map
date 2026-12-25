@@ -8,12 +8,11 @@ import {
 	parsePrLink,
 	withCollectedChange
 } from '@pr-review-map/collect';
-import { isFreeModel, type ModelChoice, type ReviewEstimate } from '@pr-review-map/core';
+import type { AiSetup, ModelChoice, ReviewEstimate } from '@pr-review-map/core';
 import {
 	addUsage,
 	canUseTools,
 	getDataDir,
-	getRequestLimits,
 	getSettings,
 	listUsageToday,
 	openDatabase,
@@ -32,8 +31,9 @@ const LONGEST_WAIT_MS = 3 * 60_000;
 const MAX_FAILURES = 3;
 const LANGUAGES = ['en', 'bn'];
 
-const HELP = `pnpm eval --provider openrouter --model name:free
-  --verifier-provider, --verifier-model   another model for checking the findings
+const HELP = `pnpm eval   uses the AI provider from the settings
+  --model       another model of the provider (default: the one in the settings)
+  --verifier-model   another model for checking the findings
   --example     name in evals/examples.json (default: the first one)
   --language    en or bn (default: en)
   --runs        how many times (default: 1)
@@ -42,9 +42,7 @@ pnpm eval --score   decide which findings are right`;
 
 const { values } = parseArgs({
 	options: {
-		provider: { type: 'string' },
 		model: { type: 'string' },
-		'verifier-provider': { type: 'string' },
 		'verifier-model': { type: 'string' },
 		example: { type: 'string' },
 		language: { type: 'string', default: 'en' },
@@ -70,14 +68,14 @@ try {
 }
 
 async function run() {
-	const { provider, model, language } = values;
+	const { language } = values;
 	const runs = Number(values.runs);
 	const example = values.example
 		? examples.find((item) => item.name === values.example)
 		: examples[0];
 	const link = example && parsePrLink(example.link);
 	const isValid = LANGUAGES.includes(language) && Number.isInteger(runs) && runs > 0;
-	if (!provider || !model || !example || !link || !isValid) {
+	if (!example || !link || !isValid) {
 		console.log(HELP);
 		process.exitCode = 1;
 		return;
@@ -88,18 +86,11 @@ async function run() {
 	const db = openDatabase(dataDir);
 	runMigrations(db);
 	const settings = getSettings(db);
-	const choice = { provider, model };
-	const verifierChoice = {
-		provider: values['verifier-provider'] ?? provider,
-		model: values['verifier-model'] ?? model
-	};
-	for (const item of [choice, verifierChoice]) {
-		if (!isFreeModel(item, settings)) {
-			throw new NotApprovedError(
-				`${nameModel(item)} may cost money, and only free models are allowed`
-			);
-		}
+	if (!settings.ai) {
+		throw new NotApprovedError('Add an AI provider in the settings of the app first');
 	}
+	const ai = { ...settings.ai, model: values.model ?? settings.ai.model };
+	const verifierAi = { ...ai, model: values['verifier-model'] ?? ai.model };
 
 	const token = await findGitHubToken();
 	const details = await getPrDetails(link, token);
@@ -109,8 +100,8 @@ async function run() {
 	const { base, head } = example;
 	const setup = {
 		example: example.name,
-		model: nameModel(choice),
-		verifier: nameModel(verifierChoice),
+		model: nameModel(ai),
+		verifier: nameModel(verifierAi),
 		language
 	};
 
@@ -120,13 +111,13 @@ async function run() {
 		if (open.run.requests > 0) {
 			console.log(`Going on with a run that has used ${open.run.requests} requests`);
 		}
-		const createReviewer = (item: ModelChoice) => {
+		const createReviewer = (item: AiSetup) => {
 			const meter = createMeter(
 				() => reserveRequest(db, item, settings),
 				(usage) => addUsage(db, item, usage)
 			);
 			return {
-				model: createModel(item, settings, process.env, countUsage(meter, open)),
+				model: createModel(item, process.env, countUsage(meter, open)),
 				canUseTools: canUseTools(db, item)
 			};
 		};
@@ -134,11 +125,10 @@ async function run() {
 		const approve = async (estimate: ReviewEstimate) => {
 			if (!isApproved) {
 				const used = listUsageToday(db)
-					.filter((row) => row.provider === provider)
+					.filter((row) => row.provider === ai.provider)
 					.reduce((sum, row) => sum + row.requests, 0);
-				const limit = getRequestLimits(choice, settings)?.requestsPerDay;
 				console.log(
-					`Up to ${estimate.requests} requests, about ${estimate.tokens} tokens, free. Used today: ${used}${limit ? ` of ${limit}` : ''}`
+					`Up to ${estimate.requests} requests, about ${estimate.tokens} tokens. This can cost money. Used today: ${used} of ${ai.requestsPerDay}`
 				);
 				isApproved = (await choose('Send them?', ['yes', 'no'])) === 'yes';
 			}
@@ -161,8 +151,8 @@ async function run() {
 						details: { ...details, base, head },
 						change,
 						settings,
-						analyzer: createReviewer(choice),
-						verifier: createReviewer(verifierChoice),
+						analyzer: createReviewer(ai),
+						verifier: createReviewer(verifierAi),
 						open,
 						approve,
 						onProgress: ({ step, done, total }) => console.log(`  ${step} ${done + 1}/${total}`)

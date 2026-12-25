@@ -1,8 +1,10 @@
-import { HTTP_STATUS, OPENROUTER } from '@pr-review-map/core';
+import { HTTP_STATUS } from '@pr-review-map/core';
 import { z } from 'zod';
 import { sendJson, type HttpAnswer } from './http.ts';
 import { busyError, ModelError } from './model-error.ts';
 import type { ChatInput, Meter, ReviewModel } from './model.ts';
+
+const OPENROUTER_HOST = 'openrouter.ai';
 
 const toolCall = z.looseObject({
 	id: z.string(),
@@ -40,6 +42,7 @@ export function createOpenAiCompatibleModel(
 	meter: Meter
 ): ReviewModel {
 	const { provider, baseUrl, model, apiKey } = options;
+	const isOpenRouter = new URL(baseUrl).hostname === OPENROUTER_HOST;
 	return {
 		provider,
 		model,
@@ -63,7 +66,7 @@ export function createOpenAiCompatibleModel(
 								tool_choice: allowTools ? 'auto' : 'none'
 							}),
 							// Skips hosts that would silently ignore the schema or the tools
-							...(provider === OPENROUTER && { provider: { require_parameters: true } })
+							...(isOpenRouter && { provider: { require_parameters: true } })
 						}
 					});
 

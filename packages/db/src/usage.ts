@@ -1,11 +1,4 @@
-import {
-	GEMINI,
-	isFreeModel,
-	isPaidOpenRouterModel,
-	OPENROUTER,
-	type ModelChoice,
-	type Settings
-} from '@pr-review-map/core';
+import type { AiSetup, ModelChoice, Settings } from '@pr-review-map/core';
 import { and, desc, eq, gte, like, sql } from 'drizzle-orm';
 import type { Database } from './client.ts';
 import { aiUsage, reviews } from './schema.ts';
@@ -17,18 +10,18 @@ export type RequestUsage = { tokens: number; cost: number };
 // Counts the request before it is sent, so failed ones count too. Returns the reset time when a limit is reached
 export function reserveRequest(
 	db: Database,
-	choice: ModelChoice,
-	settings: Settings,
+	ai: AiSetup,
+	{ monthlyCostLimit }: Pick<Settings, 'monthlyCostLimit'>,
 	{ reviewId, now = new Date() }: { reviewId?: string; now?: Date } = {}
 ): Date | undefined {
 	return db.transaction(
 		(tx) => {
-			const resetsAt = findReachedLimit(tx, choice, settings, now);
+			const resetsAt = findReachedLimit(tx, ai, monthlyCostLimit, now);
 			if (resetsAt) {
 				return resetsAt;
 			}
 
-			const key = { provider: choice.provider, model: choice.model, day: getDay(now) };
+			const key = { provider: ai.provider, model: ai.model, day: getDay(now) };
 			const row = tx.select().from(aiUsage).where(matches(key)).get();
 			const recent = [...(row ? keepRecent(row.recent, now) : []), now.getTime()];
 			tx.insert(aiUsage)
@@ -113,42 +106,32 @@ export function getMonthlyCost(db: Pick<Database, 'select'>, now = new Date()) {
 
 function findReachedLimit(
 	db: Pick<Database, 'select'>,
-	choice: ModelChoice,
-	settings: Settings,
+	ai: AiSetup,
+	monthlyCostLimit: number,
 	now: Date
 ): Date | undefined {
-	if (!isFreeModel(choice, settings) && getMonthlyCost(db, now) >= settings.monthlyCostLimit) {
+	const cost = getMonthlyCost(db, now);
+	// Without any known cost, a limit of 0 would stop every model
+	if (cost > 0 && cost >= monthlyCostLimit) {
 		return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
 	}
 
-	const limits = getRequestLimits(choice, settings);
-	if (!limits) {
-		return undefined;
-	}
 	const yesterday = getDay(new Date(now.getTime() - 24 * 60 * MINUTE_MS));
 	const rows = db
 		.select()
 		.from(aiUsage)
-		.where(and(eq(aiUsage.provider, choice.provider), gte(aiUsage.day, yesterday)))
-		.all()
-		.filter((row) => !isPaidOpenRouterModel(row));
+		.where(and(eq(aiUsage.provider, ai.provider), gte(aiUsage.day, yesterday)))
+		.all();
 
 	const today = rows.filter((row) => row.day === getDay(now));
-	if (today.reduce((sum, row) => sum + row.requests, 0) >= limits.requestsPerDay) {
+	if (today.reduce((sum, row) => sum + row.requests, 0) >= ai.requestsPerDay) {
 		return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1));
 	}
 	const recent = rows.flatMap((row) => keepRecent(row.recent, now)).sort((a, b) => a - b);
-	if (recent.length >= limits.requestsPerMinute) {
-		return new Date(recent[recent.length - limits.requestsPerMinute] + MINUTE_MS);
+	if (recent.length >= ai.requestsPerMinute) {
+		return new Date(recent[recent.length - ai.requestsPerMinute] + MINUTE_MS);
 	}
 	return undefined;
-}
-
-export function getRequestLimits(choice: ModelChoice, settings: Settings) {
-	if (choice.provider === OPENROUTER) {
-		return isPaidOpenRouterModel(choice) ? undefined : settings.openRouter;
-	}
-	return settings.otherProviders.find((provider) => provider.id === choice.provider);
 }
 
 function matches({ provider, model, day }: { provider: string; model: string; day: string }) {
@@ -161,23 +144,22 @@ function keepRecent(times: number[], now: Date) {
 
 export function hasUnknownCost(db: Database, now = new Date()) {
 	return db
-		.select({ provider: aiUsage.provider, cost: aiUsage.cost })
+		.select({ cost: aiUsage.cost })
 		.from(aiUsage)
 		.where(isInMonth(now))
 		.all()
 		.some(isCostUnknown);
 }
 
-// Gemini's prices are in the code and OpenRouter sends the cost, but other providers may not
-function isCostUnknown({ provider, cost }: { provider: string; cost: number }) {
-	return cost === 0 && provider !== GEMINI && provider !== OPENROUTER;
+// Many providers do not send the cost
+function isCostUnknown({ cost }: { cost: number }) {
+	return cost === 0;
 }
 
 function isInMonth(date: Date) {
 	return like(aiUsage.day, `${getDay(date).slice(0, 7)}-%`);
 }
 
-// UTC, because OpenRouter's daily count also resets at midnight UTC
 function getDay(date: Date) {
 	return date.toISOString().slice(0, 10);
 }

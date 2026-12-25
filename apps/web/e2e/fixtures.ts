@@ -91,7 +91,6 @@ export function addStoppedReview() {
 		lines: 40_000,
 		requests: 50,
 		tokens: 500_000,
-		cost: 0,
 		isLarge: true
 	});
 	finishJob(db, job, { problem: 'too-large', status: 'paused' });

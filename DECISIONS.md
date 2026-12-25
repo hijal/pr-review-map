@@ -52,17 +52,15 @@ Secrets are replaced before text is stored or sent to an AI. Pattern matching ca
 
 Reviews run in their own process, so closing the browser or an error in a review doesn't stop the app. The worker holds a job for 30 seconds at a time and keeps renewing that. If it crashes, the job becomes free and is tried again, at most three times. The queue is a table, so there is no Redis to install.
 
-## Two adapters, not one per provider
+## One provider and one model
 
-Gemini has its own API. OpenRouter and many others share the OpenAI format, so one adapter with a base URL and a key covers them all, and a new provider needs no code. Both use plain `fetch`, because the app needs one request from each API and an SDK would add a lot for that. The spec starts with these two because Gemini has a free tier and OpenRouter has free models from many makers.
+Many providers share the OpenAI format, so one adapter with a base URL and a key covers them all, and a new provider needs no code. It uses plain `fetch`, because the app needs only two requests from the API and an SDK would add a lot for that. No provider is built in. One model does the whole review, which keeps the setup short. Several models and keys can come later.
+
+The app has no price list. It counts the cost only when the provider sends it, so the monthly limit can't protect against the others. The request limits always apply.
 
 ## OpenCode is left out
 
 Its free models work only inside the OpenCode app, and other apps get an error without a paid plan. Pretending to be that app would be wrong, so it isn't offered.
-
-## Google is asked not to store requests
-
-Gemini's Interactions API keeps every request by default. The app sends `store: false` and sends the whole conversation each time instead.
 
 ## Code decides, the AI describes
 
@@ -86,7 +84,7 @@ The settings store only the name of a key's variable. That name must end in `_AP
 
 ## A second AI call checks the findings
 
-The reviewer can be sure and still wrong. The verifier starts without the first conversation and is asked to disprove each finding, which works better than asking a model to doubt itself. Only confirmed findings are shown. Uncertain ones are listed under gaps, and a missing answer counts as uncertain. It can be a different model.
+The reviewer can be sure and still wrong. The verifier starts without the first conversation and is asked to disprove each finding, which works better than asking a model to doubt itself. Only confirmed findings are shown. Uncertain ones are listed under gaps, and a missing answer counts as uncertain.
 
 ## Code finds the callers, not the AI
 
@@ -102,7 +100,7 @@ Commits are fetched by id, so a push during a review changes nothing. The page t
 
 ## The same review isn't paid for twice
 
-A finished review is opened again when the commits, `REVIEW.md`, language, prompts and both models are the same. "Review again" makes a new one.
+A finished review is opened again when the commits, `REVIEW.md`, language, prompts and model are the same. "Review again" makes a new one.
 
 ## Progress is read from the database
 

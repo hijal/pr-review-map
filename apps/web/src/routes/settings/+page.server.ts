@@ -1,5 +1,5 @@
 import { getMonthlyCost, getSettings, hasUnknownCost, listUsageToday } from '@pr-review-map/db';
-import { MAX_TEST_REQUESTS, PRICED_GEMINI_MODELS } from '@pr-review-map/review';
+import { MAX_TEST_REQUESTS } from '@pr-review-map/review';
 import { getDatabase } from '#lib/server/database.ts';
 import type { PageServerLoad } from './$types';
 
@@ -14,7 +14,6 @@ export const load: PageServerLoad = () => {
 		usageResetsAt: new Date(
 			Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)
 		),
-		geminiModels: PRICED_GEMINI_MODELS,
 		testRequests: MAX_TEST_REQUESTS
 	};
 };

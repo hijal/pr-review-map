@@ -34,7 +34,5 @@ export type ReviewEstimate = {
 	lines: number;
 	requests: number;
 	tokens: number;
-	// Null when the price is not known
-	cost: number | null;
 	isLarge: boolean;
 };

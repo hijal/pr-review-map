@@ -144,6 +144,7 @@ ${table.join('\n')}
 - A single run can be lucky or unlucky. Run a model two or three times before you compare it.
 - "Found" and "Wrong" were decided by a person.
 - "Planted finding" is a wrong finding added on purpose. "dropped" is the right answer.
+- "Cost" is what the provider reported. Many report nothing, which shows as $0.00.
 - "Language" is the share of letters in the language's own script. Code names lower it.
 `;
 }

@@ -8,12 +8,7 @@ import {
 	UnreachableError,
 	withCollectedChange
 } from '@pr-review-map/collect';
-import {
-	canReviewPrivate,
-	hideSecrets,
-	type ModelChoice,
-	type Settings
-} from '@pr-review-map/core';
+import { hideSecrets, type AiSetup, type Settings } from '@pr-review-map/core';
 import {
 	addUsage,
 	canUseTools,
@@ -55,44 +50,32 @@ export async function runJob(
 
 export async function review(db: Database, job: Job, tempRoot: string): Promise<JobOutcome> {
 	const { id, repo, number, base, head, provider, model, language } = job.review;
-	const { verifierProvider, verifierModel } = job.review;
 	const link = parsePrLink(`https://github.com/${repo}/pull/${number}`);
 	if (!link) {
 		throw new Error('The review has no pull request number');
 	}
-	if (provider === null || model === null) {
-		return { problem: 'ai-not-set-up', status: 'failed' };
-	}
 
 	const settings = getSettings(db);
-	const createReviewer = (choice: ModelChoice) => ({
+	if (provider === null || model === null || settings.ai?.provider !== provider) {
+		return { problem: 'ai-not-set-up', status: 'failed' };
+	}
+	const ai = { ...settings.ai, model };
+	const reviewer = {
 		model: createModel(
-			choice,
-			settings,
+			ai,
 			process.env,
 			createMeter(
-				() => reserveForJob(db, job, choice, settings),
-				(usage) => addUsage(db, choice, usage, { reviewId: id })
+				() => reserveForJob(db, job, ai, settings),
+				(usage) => addUsage(db, ai, usage, { reviewId: id })
 			)
 		),
-		canUseTools: canUseTools(db, choice)
-	});
-	const analyzerChoice = { provider, model };
-	// Reviews from before the verifier have none
-	const verifierChoice =
-		verifierProvider !== null && verifierModel !== null
-			? { provider: verifierProvider, model: verifierModel }
-			: analyzerChoice;
-	const analyzer = createReviewer(analyzerChoice);
-	const verifier = createReviewer(verifierChoice);
+		canUseTools: canUseTools(db, ai)
+	};
 
 	saveProgress(db, job, { step: 'collect', done: 0, total: 1 });
 	const token = await findGitHubToken();
 	const details = await getPrDetails(link, token);
-	const isAllowed = [analyzerChoice, verifierChoice].every((choice) =>
-		canReviewPrivate(choice, settings)
-	);
-	if (details.isPrivate && !isAllowed) {
+	if (details.isPrivate && !ai.allowPrivate) {
 		return { problem: 'private-not-allowed', status: 'failed' };
 	}
 
@@ -103,8 +86,8 @@ export async function review(db: Database, job: Job, tempRoot: string): Promise<
 			change,
 			language,
 			settings,
-			analyzer,
-			verifier,
+			analyzer: reviewer,
+			verifier: reviewer,
 			isSizeConfirmed: job.review.sizeConfirmed,
 			steps: {
 				get: (name) => getStepOutput(db, job, name),
@@ -147,9 +130,9 @@ function getOutcome(error: unknown, job: Job): JobOutcome {
 }
 
 // After a long sleep of the computer another worker can have this review, and both would pay for it
-export function reserveForJob(db: Database, job: Job, choice: ModelChoice, settings: Settings) {
+export function reserveForJob(db: Database, job: Job, ai: AiSetup, settings: Settings) {
 	if (!renewLease(db, job)) {
 		throw new Error('The review was deleted or taken over by another worker');
 	}
-	return reserveRequest(db, choice, settings, { reviewId: job.review.id });
+	return reserveRequest(db, ai, settings, { reviewId: job.review.id });
 }

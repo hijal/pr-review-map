@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { canReviewPrivate, DEFAULT_SETTINGS, Settings } from './settings.ts';
+import { DEFAULT_SETTINGS, Settings } from './settings.ts';
 
-const other = {
-	id: 'other',
+const ai = {
+	provider: 'my-provider',
+	model: 'some-model',
 	baseUrl: 'https://ai.example/v1',
 	keyName: 'OTHER_API_KEY',
 	requestsPerMinute: 20,
@@ -10,36 +11,21 @@ const other = {
 	allowPrivate: false
 };
 
-const isValid = (changes: object) =>
-	Settings.safeParse({ ...DEFAULT_SETTINGS, ...changes }).success;
-
 describe('Settings', () => {
 	it('accepts the defaults', () => {
-		expect(isValid({})).toBe(true);
+		expect(Settings.safeParse(DEFAULT_SETTINGS).success).toBe(true);
 	});
 
-	it('accepts paid OpenRouter models only when they are turned on', () => {
-		const analyzer = { provider: 'openrouter', model: 'maker/model' };
-		const openRouter = { ...DEFAULT_SETTINGS.openRouter, allowPaid: true };
-		expect(isValid({ analyzer })).toBe(false);
-		expect(isValid({ analyzer, openRouter })).toBe(true);
-		expect(isValid({ analyzer: { ...analyzer, model: 'maker/model:free' } })).toBe(true);
+	it('drops the slash at the end of the address', () => {
+		const settings = { ...DEFAULT_SETTINGS, ai: { ...ai, baseUrl: `${ai.baseUrl}/` } };
+		expect(Settings.parse(settings).ai).toEqual(ai);
 	});
 
-	it.each([{ keyName: 'GITHUB_TOKEN' }, { baseUrl: 'http://ai.example/v1' }, { id: 'gemini' }])(
+	it.each([{ keyName: 'GITHUB_TOKEN' }, { baseUrl: 'http://ai.example/v1' }, { model: ' ' }])(
 		'refuses a provider with %o',
 		(change) => {
-			expect(isValid({ otherProviders: [{ ...other, ...change }] })).toBe(false);
+			const settings = { ...DEFAULT_SETTINGS, ai: { ...ai, ...change } };
+			expect(Settings.safeParse(settings).success).toBe(false);
 		}
 	);
-});
-
-it('sends private code only where it is allowed', () => {
-	const allows = (provider: string, changes: object = {}) =>
-		canReviewPrivate({ provider, model: 'any:free' }, { ...DEFAULT_SETTINGS, ...changes });
-	expect(allows('gemini')).toBe(false);
-	expect(allows('gemini', { geminiIsPaid: true })).toBe(true);
-	expect(allows('openrouter', { geminiIsPaid: true })).toBe(false);
-	expect(allows('other', { otherProviders: [other] })).toBe(false);
-	expect(allows('other', { otherProviders: [{ ...other, allowPrivate: true }] })).toBe(true);
 });

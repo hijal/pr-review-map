@@ -1,4 +1,4 @@
-import { ModelChoice } from '@pr-review-map/core';
+import { AiSetup } from '@pr-review-map/core';
 import { addUsage, getSettings, reserveRequest, saveCanUseTools } from '@pr-review-map/db';
 import { createMeter, createModel, ModelError, testModel } from '@pr-review-map/review';
 import { getLocale } from '#lib/paraglide/runtime.js';
@@ -16,27 +16,26 @@ export const POST: RequestHandler = async ({ request }) => {
 			status: HTTP_STATUS.UNSUPPORTED_MEDIA_TYPE
 		});
 	}
-	const input = ModelChoice.safeParse(await readJson(request));
+	const input = AiSetup.safeParse(await readJson(request));
 	if (!input.success) {
-		return new Response('Expected a provider and a model', { status: HTTP_STATUS.BAD_REQUEST });
+		return new Response('Expected a provider with a model', { status: HTTP_STATUS.BAD_REQUEST });
 	}
 
-	const choice = input.data;
+	const ai = input.data;
 	const db = getDatabase();
 	const settings = getSettings(db);
 	try {
 		const model = createModel(
-			choice,
-			settings,
+			ai,
 			process.env,
 			createMeter(
-				() => reserveRequest(db, choice, settings),
-				(usage) => addUsage(db, choice, usage)
+				() => reserveRequest(db, ai, settings),
+				(usage) => addUsage(db, ai, usage)
 			)
 		);
 		const test = await testModel(model, getLocale());
 		if (test.structured) {
-			saveCanUseTools(db, choice, test.canUseTools);
+			saveCanUseTools(db, ai, test.canUseTools);
 		}
 		return answer({ ok: true, test });
 	} catch (error) {

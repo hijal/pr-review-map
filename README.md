@@ -7,7 +7,7 @@ Paste a GitHub pull request link and get an interactive review: a verdict, a map
 - **Verdict first.** See how many lines need close reading, skimming, or low-risk review, computed in code rather than guessed by the model.
 - **Interactive map & tour.** Explore layers, connections, and a step-by-step guided tour, with smooth jumps to the file checklist.
 - **Verified findings.** Every finding quotes the code; a second AI call tries to disprove it, and filtered-out findings stay inspectable. Copy individual comments (with GitHub suggestion blocks), jump straight to the line on GitHub, or export/import `review.json`.
-- **Your choice of AI.** Works with Gemini, OpenRouter free models, or any OpenAI-compatible provider.
+- **Your choice of AI.** Works with any provider that has an OpenAI-compatible API.
 - **Built for daily use.** English and Bangla, Light / Dark / System themes, mobile-friendly, and keyboard-accessible.
 
 ## Setup
@@ -23,9 +23,9 @@ Open **http://127.0.0.1:5180** and click **"Open the example review"** to explor
 
 To run live reviews:
 
-1. Copy `.env.example` to `.env` and add `GEMINI_API_KEY`, `OPENROUTER_API_KEY`, or another provider's `*_API_KEY`.
-2. Open **Settings**, pick your analyzer (and optional verifier) model, and run **"Test this model"**.
-3. Public PRs need no GitHub login. Private repos use `GITHUB_TOKEN` or `gh auth login`, and are only sent to a paid Gemini key or an explicitly approved provider.
+1. Copy `.env.example` to `.env` and add your AI provider's key under a name that ends in `_API_KEY`.
+2. Open **Settings**, add the provider with its base URL and key variable, pick a model, and run **"Test this model"**.
+3. Public PRs need no GitHub login. Private repos use `GITHUB_TOKEN` or `gh auth login`, and are only sent to a provider you approved for private code in the settings.
 
 ## How it works
 
@@ -59,14 +59,14 @@ Pull request content is treated as untrusted data:
 
 ## Commands
 
-| Command           | What it does                                                               |
-| ----------------- | -------------------------------------------------------------------------- |
-| `pnpm dev`        | Run migrations, web app, and worker locally                                |
-| `pnpm start`      | Run the production build (`pnpm build` first)                              |
-| `pnpm check`      | Typecheck, lint, unit tests, build, and static demo build                  |
-| `pnpm test:e2e`   | Playwright browser & accessibility suite (stop `pnpm dev` first)           |
-| `pnpm demo:build` | Build a static read-only demo in `apps/web/build-demo`                     |
-| `pnpm eval`       | Compare free models against known PRs ([evals/README.md](evals/README.md)) |
+| Command           | What it does                                                          |
+| ----------------- | --------------------------------------------------------------------- |
+| `pnpm dev`        | Run migrations, web app, and worker locally                           |
+| `pnpm start`      | Run the production build (`pnpm build` first)                         |
+| `pnpm check`      | Typecheck, lint, unit tests, build, and static demo build             |
+| `pnpm test:e2e`   | Playwright browser & accessibility suite (stop `pnpm dev` first)      |
+| `pnpm demo:build` | Build a static read-only demo in `apps/web/build-demo`                |
+| `pnpm eval`       | Compare models against known PRs ([evals/README.md](evals/README.md)) |
 
 Reviews are stored in `~/.pr-review-map` (override with `DATA_DIR` in `.env`).
 

@@ -56,7 +56,6 @@
 	});
 
 	const numberFormat = new Intl.NumberFormat(getLocale());
-	const costFormat = new Intl.NumberFormat(getLocale(), { minimumFractionDigits: 2 });
 
 	const notice = $derived.by((): Notice => {
 		if (status === 'waiting') {
@@ -158,9 +157,7 @@
 					requests: numberFormat.format(estimate.requests),
 					tokens: numberFormat.format(estimate.tokens)
 				})}
-				{estimate.cost === null
-					? m.progress_cost_unknown()
-					: m.progress_cost({ cost: costFormat.format(estimate.cost) })}
+				{m.progress_cost_unknown()}
 			</p>
 		</div>
 	{/if}
