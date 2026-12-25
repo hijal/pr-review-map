@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type {
+		ModelChoice,
 		ReviewEstimate,
 		ReviewProblem,
 		ReviewStatus,
@@ -24,6 +25,7 @@
 		estimate: ReviewEstimate | null;
 		provider: string | null;
 		model: string | null;
+		activeModel: ModelChoice | null;
 		workerRunning: boolean;
 	};
 
@@ -39,6 +41,7 @@
 		estimate,
 		provider,
 		model,
+		activeModel,
 		workerRunning
 	}: Props = $props();
 
@@ -93,6 +96,12 @@
 
 	const canResume = $derived(!active && provider !== null && problem !== 'new-commit');
 	let resumeFailed = $state(false);
+	// "Try again" keeps the old model, so a new one needs a new review
+	const newModel = $derived(
+		canResume && (activeModel?.provider !== provider || activeModel?.model !== model)
+			? activeModel
+			: null
+	);
 
 	async function resume() {
 		try {
@@ -180,6 +189,9 @@
 	{/if}
 	{#if problem === 'new-commit' && pullRequest}
 		<StartReview {pullRequest} label={m.version_review_newest()} />
+	{/if}
+	{#if newModel && pullRequest}
+		<StartReview {pullRequest} label={m.progress_new_model({ model: newModel.model })} />
 	{/if}
 	<div class="mt-5 flex flex-wrap gap-2.5 border-t border-line-subtle pt-4">
 		{#if canResume}

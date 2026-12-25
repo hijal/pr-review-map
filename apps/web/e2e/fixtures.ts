@@ -70,6 +70,21 @@ export function addUnfinishedReview(status: ReviewStatus, problem: ReviewProblem
 	return id;
 }
 
+export function setActiveModel(model: string) {
+	const db = openDatabase(process.env.E2E_DATA_DIR);
+	const ai = {
+		provider: 'gemini',
+		model,
+		baseUrl: 'https://ai.example/v1',
+		keyName: 'OTHER_API_KEY',
+		requestsPerMinute: 20,
+		requestsPerDay: 50,
+		allowPrivate: false
+	};
+	saveSettings(db, { ...DEFAULT_SETTINGS, providers: [ai], activeProvider: ai.provider });
+	db.$client.close();
+}
+
 export function addStoppedReview() {
 	const db = openDatabase(process.env.E2E_DATA_DIR);
 	const id = addReview(db, {
