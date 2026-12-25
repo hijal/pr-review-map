@@ -69,6 +69,15 @@ describe('reviews', () => {
 			dismissed: ['photo-path'],
 			notes: 'Ask about old links'
 		});
+		expect(listReviews(db)).toMatchObject([
+			{
+				id,
+				decision: 'request-changes',
+				openFindings: example.findings.length - 1,
+				filesRead: 1,
+				totalFiles: example.files.length
+			}
+		]);
 	});
 
 	it('refuses ticks for files and findings that are not in the review', () => {

@@ -41,7 +41,7 @@ export function listReviews(
 	const contains = (column: typeof reviews.title | typeof reviews.repo | typeof reviews.number) =>
 		sql`instr(lower(${column}), lower(${search})) > 0`;
 
-	return db
+	const rows = db
 		.select({
 			id: reviews.id,
 			repo: reviews.repo,
@@ -49,9 +49,17 @@ export function listReviews(
 			title: reviews.title,
 			source: reviews.source,
 			status: reviews.status,
-			createdAt: reviews.createdAt
+			createdAt: reviews.createdAt,
+			decision: sql<
+				ReviewResult['verdict']['decision'] | null
+			>`json_extract(${reviews.result}, '$.verdict.decision')`,
+			totalFindings: sql<number | null>`json_array_length(${reviews.result}, '$.findings')`,
+			dismissedCount: sql<number>`coalesce(json_array_length(${reviewState.dismissed}), 0)`,
+			totalFiles: sql<number | null>`json_array_length(${reviews.result}, '$.files')`,
+			filesRead: sql<number>`coalesce(json_array_length(${reviewState.filesRead}), 0)`
 		})
 		.from(reviews)
+		.leftJoin(reviewState, eq(reviewState.reviewId, reviews.id))
 		.where(
 			search
 				? or(contains(reviews.title), contains(reviews.repo), contains(reviews.number))
@@ -60,6 +68,13 @@ export function listReviews(
 		.orderBy(desc(reviews.createdAt))
 		.limit(limit)
 		.all();
+
+	return rows.map(({ totalFindings, dismissedCount, totalFiles, filesRead, ...summary }) => ({
+		...summary,
+		openFindings: totalFindings === null ? null : Math.max(0, totalFindings - dismissedCount),
+		filesRead: totalFiles === null ? null : filesRead,
+		totalFiles
+	}));
 }
 
 export function deleteReview(db: Database, id: string) {

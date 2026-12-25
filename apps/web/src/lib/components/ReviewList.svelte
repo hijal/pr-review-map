@@ -6,6 +6,8 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { resolve } from '$app/paths';
 	import { githubPullRequestPath } from '#lib/github-link.ts';
+	import { decisionLabels } from '#lib/review-labels.ts';
+	import type { ReviewResult } from '@pr-review-map/core';
 
 	let { reviews }: { reviews: ReviewSummary[] } = $props();
 
@@ -61,6 +63,27 @@
 			icon: 'text-accent'
 		}
 	};
+	const decisionStyles: Record<
+		ReviewResult['verdict']['decision'],
+		{ badge: string; dot: string; icon: string }
+	> = {
+		approve: {
+			badge: 'border-success-line bg-success-bg text-success',
+			dot: 'bg-success',
+			icon: 'text-success'
+		},
+		comment: {
+			badge: 'border-attention-line bg-attention-bg text-attention',
+			dot: 'bg-attention',
+			icon: 'text-attention'
+		},
+		'request-changes': {
+			badge: 'border-accent-line bg-accent-bg text-accent',
+			dot: 'bg-accent',
+			icon: 'text-accent'
+		}
+	};
+	const numberFormat = new Intl.NumberFormat(getLocale());
 </script>
 
 {#if deleteFailed}
@@ -76,7 +99,14 @@
 	class="divide-y divide-line-subtle overflow-hidden rounded-lg border border-line bg-surface shadow-2xs"
 >
 	{#each reviews as review (review.id)}
-		{@const tone = statusStyles[review.status]}
+		{@const tone =
+			review.status === 'ready' && review.decision
+				? decisionStyles[review.decision]
+				: statusStyles[review.status]}
+		{@const badgeLabel =
+			review.status === 'ready' && review.decision
+				? decisionLabels[review.decision]()
+				: statusLabels[review.status]()}
 		{@const prPath = githubPullRequestPath(review)}
 		<li
 			class="group flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors duration-150 hover:bg-subtle/70 motion-reduce:transition-none"
@@ -109,7 +139,7 @@
 							]}
 						>
 							<span aria-hidden="true" class={['size-1.5 rounded-full', tone.dot]}></span>
-							{statusLabels[review.status]()}
+							{badgeLabel}
 						</span>
 					</div>
 					<p
@@ -143,6 +173,33 @@
 						<time datetime={review.createdAt.toISOString()}>
 							{dateFormat.format(review.createdAt)}
 						</time>
+						{#if review.openFindings !== null}
+							<span aria-hidden="true">·</span>
+							<span
+								class={[
+									'font-medium tabular-nums',
+									review.openFindings > 0 ? 'text-ink' : 'text-muted'
+								]}
+							>
+								{m.file_findings({ count: numberFormat.format(review.openFindings) })}
+							</span>
+						{/if}
+						{#if review.filesRead !== null && review.totalFiles !== null}
+							<span aria-hidden="true">·</span>
+							<span
+								class={[
+									'tabular-nums',
+									review.totalFiles > 0 && review.filesRead === review.totalFiles
+										? 'font-medium text-success'
+										: 'text-muted'
+								]}
+							>
+								{m.review_read_progress({
+									read: numberFormat.format(review.filesRead),
+									total: numberFormat.format(review.totalFiles)
+								})}
+							</span>
+						{/if}
 					</p>
 				</div>
 			</div>
