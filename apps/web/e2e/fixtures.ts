@@ -167,7 +167,32 @@ export function startRunningReview() {
 	};
 }
 
+const STILL_FRAMES = 10;
+
+// While the page moves, the sticky header can cover half a button, which then counts as too small
+function waitForScrollEnd(page: Page) {
+	return page.evaluate(
+		(stillFrames) =>
+			new Promise<void>((resolve) => {
+				let lastY = window.scrollY;
+				let still = 0;
+				const check = () => {
+					still = window.scrollY === lastY ? still + 1 : 0;
+					lastY = window.scrollY;
+					if (still === stillFrames) {
+						resolve();
+					} else {
+						requestAnimationFrame(check);
+					}
+				};
+				requestAnimationFrame(check);
+			}),
+		STILL_FRAMES
+	);
+}
+
 export async function checkPage(page: Page) {
+	await waitForScrollEnd(page);
 	// Text that is still fading in has too little contrast
 	await page.evaluate(() => {
 		for (const animation of document.getAnimations()) {
