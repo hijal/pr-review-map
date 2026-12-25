@@ -9,6 +9,7 @@
 	import { decisionLabels } from '#lib/review-labels.ts';
 	import type { ReviewResult } from '@pr-review-map/core';
 	import Icon from '#lib/components/Icon.svelte';
+	import ConfirmModal from '#lib/components/ConfirmModal.svelte';
 
 	let { reviews }: { reviews: ReviewSummary[] } = $props();
 
@@ -25,11 +26,9 @@
 	});
 
 	let deleteFailed = $state(false);
+	let reviewToDelete = $state<ReviewSummary>();
 
 	async function remove(review: ReviewSummary) {
-		if (!confirm(m.delete_confirm({ title: review.title }))) {
-			return;
-		}
 		try {
 			const response = await fetch(`/api/reviews/${review.id}`, { method: 'DELETE' });
 			deleteFailed = !response.ok;
@@ -39,6 +38,14 @@
 		}
 		await invalidateAll();
 	}
+
+	function closeModal(isConfirmed: boolean) {
+		if (isConfirmed && reviewToDelete) {
+			void remove(reviewToDelete);
+		}
+		reviewToDelete = undefined;
+	}
+
 	const statusStyles: Record<
 		ReviewSummary['status'],
 		{ badge: string; dot: string; icon: string }
@@ -196,7 +203,7 @@
 			<Button
 				variant="danger"
 				aria-label={m.delete_name({ title: review.title })}
-				onclick={() => remove(review)}
+				onclick={() => (reviewToDelete = review)}
 			>
 				<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" class="size-3.5">
 					<path
@@ -208,3 +215,12 @@
 		</li>
 	{/each}
 </ul>
+
+{#if reviewToDelete}
+	<ConfirmModal
+		title={m.delete_title()}
+		text={m.delete_confirm({ title: reviewToDelete.title })}
+		confirmLabel={m.delete_button()}
+		onclose={closeModal}
+	/>
+{/if}
