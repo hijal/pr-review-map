@@ -250,6 +250,17 @@ describe('analyzeChange', () => {
 		});
 	});
 
+	it('asks again when a line is not a whole number', async () => {
+		const { result, sent } = analyze([
+			say({ ...groupAnswer, findings: [{ ...finding, line: 1.5 }] }),
+			say(groupAnswer),
+			say(overviewAnswer),
+			say(mapAnswer)
+		]);
+		await result;
+		expect(sent[1][0].text).toContain('findings[0].line: Must be a whole number');
+	});
+
 	it('does not repeat a finished group', async () => {
 		const first = analyze([say(groupAnswer)]);
 		await expect(first.result).rejects.toThrow('No reply left');

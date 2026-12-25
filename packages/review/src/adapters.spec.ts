@@ -131,6 +131,12 @@ describe('Gemini', () => {
 		});
 	});
 
+	it('waits a minute when the wait is not a number', async () => {
+		const headers = { 'retry-after': 'Thu, 01 Jan 2026 13:00:00 GMT' };
+		answerWith({ error: { code: 'rate_limit_exceeded' } }, 429, headers);
+		expect(await getError(gemini)).toMatchObject({ retryAt: new Date('2026-01-01T12:01:00Z') });
+	});
+
 	it('knows when the day ends in California in summer too', () => {
 		expect(nextPacificMidnight(new Date('2026-07-01T12:00:00Z'))).toEqual(
 			new Date('2026-07-02T07:00:00Z')
@@ -211,6 +217,22 @@ describe('OpenAI-compatible providers', () => {
 			'2026-01-01T12:01:30Z'
 		],
 		['the end of free use', 429, { type: 'FreeUsageLimitError' }, {}, 'free-use-ended', undefined],
+		[
+			'when my credit resets',
+			402,
+			{ metadata: { resets_at: '2026-01-02T00:00:00Z' } },
+			{},
+			'limit-reached',
+			'2026-01-02T00:00:00Z'
+		],
+		[
+			'an unreadable reset time',
+			402,
+			{ metadata: { resets_at: 'soon' } },
+			{},
+			'no-credit',
+			undefined
+		],
 		['no credit', 402, {}, {}, 'no-credit', undefined],
 		['a wrong key', 401, {}, {}, 'bad-key', undefined],
 		['an unknown model', 404, {}, {}, 'model-unavailable', undefined],

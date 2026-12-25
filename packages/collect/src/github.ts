@@ -153,13 +153,15 @@ function describeError(error: unknown, { owner, repo, number }: PrLink) {
 		return new UnreachableError('GitHub gave no answer', { cause: error });
 	}
 	const { headers } = error.response;
-	if (headers['x-ratelimit-remaining'] === '0') {
-		const resetsAt = new Date(Number(headers['x-ratelimit-reset']) * 1000);
-		return new GitHubLimitError(resetsAt, { cause: error });
+	const isUsedUp = headers['x-ratelimit-remaining'] === '0';
+	const resetSeconds = Number(headers['x-ratelimit-reset']);
+	if (isUsedUp && resetSeconds > 0) {
+		return new GitHubLimitError(new Date(resetSeconds * 1000), { cause: error });
 	}
 	const waitSeconds = Number(headers['retry-after']);
 	// GitHub also uses 403 for asking too fast, which has nothing to do with access
 	if (
+		isUsedUp ||
 		waitSeconds > 0 ||
 		error.status === HTTP_STATUS.TOO_MANY_REQUESTS ||
 		error.message.includes('secondary rate limit')
