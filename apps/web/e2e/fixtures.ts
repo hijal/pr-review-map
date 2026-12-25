@@ -145,3 +145,11 @@ export async function checkPage(page: Page) {
 	);
 	expect(overflow).toBe(0);
 }
+
+export function addReviewWithoutConnections() {
+	const db = openDatabase(process.env.E2E_DATA_DIR);
+	const example = ReviewResult.parse(JSON.parse(readFileSync(EXAMPLE_FILE, 'utf8')));
+	const id = importReview(db, { ...example, edges: [] });
+	db.$client.close();
+	return id;
+}
