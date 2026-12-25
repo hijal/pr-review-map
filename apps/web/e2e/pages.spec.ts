@@ -7,6 +7,7 @@ import {
 	expect,
 	NEWEST_COMMIT,
 	resetDatabase,
+	setActiveModel,
 	startRunningReview,
 	test
 } from './fixtures.ts';
@@ -259,6 +260,22 @@ test('a stopped review can continue', async ({ page }) => {
 	await checkPage(page);
 	await page.getByRole('button', { name: 'Continue anyway' }).click();
 	await expect(page.getByRole('heading', { name: 'Waiting to start' })).toBeVisible();
+});
+
+test('a stopped review can start again with the new model', async ({ page }) => {
+	const id = addStoppedReview();
+	const button = page.getByRole('button', { name: 'Start a new review with' });
+	setActiveModel('gemini-4-hydrogen');
+	await page.goto(`/reviews/${id}`);
+	await expect(page.getByRole('button', { name: 'Continue anyway' })).toBeVisible();
+	await expect(button).toBeHidden();
+
+	setActiveModel('maker/a-new-model-with-a-long-name:free');
+	await page.reload();
+	await expect(button).toContainText('maker/a-new-model-with-a-long-name:free');
+	await checkPage(page);
+	await button.click();
+	await expect(page.getByRole('alert')).toContainText("OTHER_API_KEY isn't in .env.");
 });
 
 test('a review says when the pull request has a newer commit', async ({ page }) => {

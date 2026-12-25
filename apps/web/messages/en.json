@@ -278,6 +278,7 @@
 	"progress_cost_unknown": "The cost of this model is not known.",
 	"progress_continue": "Continue anyway",
 	"progress_try_again": "Try again",
+	"progress_new_model": "Start a new review with {model}",
 	"progress_resume_failed": "The review couldn't be started again. Try once more.",
 	"progress_model": "Model: {provider}, {model}",
 	"problem_bad_key": "The AI provider refused the key",

@@ -278,6 +278,7 @@
 	"progress_cost_unknown": "এই মডেলের খরচ জানা নেই।",
 	"progress_continue": "তবুও চালিয়ে যান",
 	"progress_try_again": "আবার চেষ্টা করুন",
+	"progress_new_model": "{model} দিয়ে নতুন রিভিউ শুরু করুন",
 	"progress_resume_failed": "রিভিউ আবার শুরু করা যায়নি। আরেকবার চেষ্টা করুন।",
 	"progress_model": "মডেল: {provider}, {model}",
 	"problem_bad_key": "AI প্রোভাইডার কী গ্রহণ করেনি",

@@ -118,6 +118,7 @@
 		estimate={data.estimate}
 		provider={data.provider}
 		model={data.model}
+		activeModel={data.activeModel}
 		workerRunning={data.workerRunning}
 	/>
 {/if}
