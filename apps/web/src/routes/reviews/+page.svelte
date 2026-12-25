@@ -3,6 +3,7 @@
 	import ReviewList from '#lib/components/ReviewList.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import type { PageProps } from './$types';
+	import Icon from '#lib/components/Icon.svelte';
 
 	let { data }: PageProps = $props();
 </script>
@@ -27,16 +28,10 @@
 	<label for="search" class="mb-1.5 block text-sm font-medium text-ink">{m.search_label()}</label>
 	<div class="flex flex-wrap gap-2.5">
 		<div class="relative min-w-0 flex-1 basis-48">
-			<svg
-				aria-hidden="true"
-				viewBox="0 0 16 16"
-				fill="currentColor"
+			<Icon
+				name="search"
 				class="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted"
-			>
-				<path
-					d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z"
-				/>
-			</svg>
+			/>
 			<input
 				id="search"
 				name="q"
@@ -59,11 +54,7 @@
 			<div
 				class="mb-3 flex size-10 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-2xs"
 			>
-				<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" class="size-4">
-					<path
-						d="M10.68 11.74a6 6 0 0 1-7.922-8.982 6 6 0 0 1 8.982 7.922l3.04 3.04a.749.749 0 0 1-.326 1.275.749.749 0 0 1-.734-.215ZM11.5 7a4.499 4.499 0 1 0-8.997 0A4.499 4.499 0 0 0 11.5 7Z"
-					/>
-				</svg>
+				<Icon name="search" class="size-4" />
 			</div>
 			<p class="max-w-md text-sm text-muted">
 				{data.search ? m.no_matches() : m.no_reviews()}

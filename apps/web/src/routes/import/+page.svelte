@@ -4,6 +4,7 @@
 	import Button from '#lib/components/Button.svelte';
 	import type { ImportFailure } from '#lib/import-failure.ts';
 	import { m } from '#lib/paraglide/messages.js';
+	import Icon from '#lib/components/Icon.svelte';
 
 	const MAX_ISSUES_SHOWN = 10;
 
@@ -75,11 +76,7 @@
 			<div
 				class="flex size-10 shrink-0 items-center justify-center rounded-lg border border-line bg-surface text-link shadow-2xs"
 			>
-				<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" class="size-5">
-					<path
-						d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14ZM11.78 4.72a.749.749 0 1 1-1.06 1.06L8.75 3.811V9.5a.75.75 0 0 1-1.5 0V3.811L5.28 5.78a.749.749 0 1 1-1.06-1.06l3.25-3.25a.749.749 0 0 1 1.06 0l3.25 3.25Z"
-					/>
-				</svg>
+				<Icon name="upload" class="size-5" />
 			</div>
 			<div class="min-w-0">
 				<h1 class="text-2xl font-semibold tracking-tight text-ink">{m.import_title()}</h1>
@@ -121,11 +118,7 @@
 					<div
 						class="mb-3 flex size-11 items-center justify-center rounded-full border border-success-line bg-success-bg text-success shadow-2xs"
 					>
-						<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" class="size-5">
-							<path
-								d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"
-							/>
-						</svg>
+						<Icon name="check" class="size-5" />
 					</div>
 					<p class="max-w-full font-mono text-sm font-semibold break-all text-ink">
 						{selectedFile.name}
@@ -141,11 +134,7 @@
 					<div
 						class="mb-3 flex size-11 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-2xs"
 					>
-						<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" class="size-5">
-							<path
-								d="M2 1.75C2 .784 2.784 0 3.75 0h6.586c.464 0 .909.184 1.237.513l2.914 2.914c.329.328.513.773.513 1.237v9.586A1.75 1.75 0 0 1 13.25 16h-9.5A1.75 1.75 0 0 1 2 14.25Zm1.75-.25a.25.25 0 0 0-.25.25v12.5c0 .138.112.25.25.25h9.5a.25.25 0 0 0 .25-.25V6h-2.75A1.75 1.75 0 0 1 9 4.25V1.5Zm6.75.062V4.25c0 .138.112.25.25.25h2.688l-.011-.013-2.914-2.914-.013-.011Z"
-							/>
-						</svg>
+						<Icon name="file" class="size-5" />
 					</div>
 					<p class="text-sm font-medium text-ink">{m.import_file()}</p>
 					<p class="mt-1.5 flex items-center gap-1.5 text-xs text-muted">
@@ -166,11 +155,7 @@
 				{selectedFile ? `${selectedFile.name} (${formatSize(selectedFile.size)})` : '.json'}
 			</span>
 			<Button type="submit" variant="primary" disabled={importing}>
-				<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" class="size-4">
-					<path
-						d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14ZM11.78 4.72a.749.749 0 1 1-1.06 1.06L8.75 3.811V9.5a.75.75 0 0 1-1.5 0V3.811L5.28 5.78a.749.749 0 1 1-1.06-1.06l3.25-3.25a.749.749 0 0 1 1.06 0l3.25 3.25Z"
-					/>
-				</svg>
+				<Icon name="upload" class="size-4" />
 				{importing ? m.importing() : m.import_button()}
 			</Button>
 		</div>
@@ -181,16 +166,7 @@
 				class="animate-reveal mt-5 rounded-lg border border-accent-line bg-accent-bg px-4 py-3.5 text-sm"
 			>
 				<div class="flex items-start gap-2.5">
-					<svg
-						aria-hidden="true"
-						viewBox="0 0 16 16"
-						fill="currentColor"
-						class="mt-0.5 size-4 shrink-0 text-accent"
-					>
-						<path
-							d="M2.343 13.657A8 8 0 1 1 13.658 2.343 8 8 0 0 1 2.343 13.657ZM6.03 4.97a.751.751 0 0 0-1.042.018.751.751 0 0 0-.018 1.042L6.94 8 4.97 9.97a.749.749 0 0 0 .326 1.275.749.749 0 0 0 .734-.215L8 9.06l1.97 1.97a.749.749 0 0 0 1.275-.326.749.749 0 0 0-.215-.734L9.06 8l1.97-1.97a.749.749 0 0 0-.326-1.275.749.749 0 0 0-.734.215L8 6.94Z"
-						/>
-					</svg>
+					<Icon name="x-circle" class="mt-0.5 size-4 shrink-0 text-accent" />
 					<div class="min-w-0 flex-1">
 						<p class="font-semibold text-accent">{problem.message}</p>
 						{#if problem.issues.length > 0}
