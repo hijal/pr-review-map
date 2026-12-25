@@ -104,7 +104,7 @@
 {#if saveFailed}
 	<p
 		role="alert"
-		class="sticky top-2 z-10 mt-4 rounded-md border border-accent-line bg-accent-bg px-4 py-3 text-sm font-medium text-accent shadow-xs"
+		class="sticky top-2 z-10 mt-4 rounded-md border border-accent-line bg-accent-bg px-4 py-3 text-sm font-medium text-accent shadow-xs sm:top-14"
 	>
 		{m.save_failed()}
 	</p>
