@@ -13,6 +13,8 @@
 	import { fileButtonId } from '#lib/file-button-id.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { setReviewParams } from '#lib/url-params.ts';
+	import { tick } from 'svelte';
+	import { scrollToElement } from '#lib/smooth-scroll.ts';
 
 	// Without a state nothing can be saved, so the review is read-only
 	type Props = { reviewId: string; review: ReviewResult; code: ReviewCode; state?: ReviewState };
@@ -59,7 +61,13 @@
 
 	async function showFile(path: string) {
 		await setReviewParams(reviewId, { file: path });
-		document.getElementById(fileButtonId(path))?.focus();
+		await tick();
+		const target = document.getElementById(fileButtonId(path));
+		if (!target) {
+			return;
+		}
+		target.focus({ preventScroll: true });
+		scrollToElement(target);
 	}
 </script>
 

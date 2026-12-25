@@ -60,7 +60,7 @@
 	class={[
 		'border-l-4 transition-colors motion-reduce:transition-none',
 		selected
-			? 'border-l-accent bg-subtle/50'
+			? 'animate-file-focus border-l-accent bg-subtle/50'
 			: read
 				? 'border-l-transparent bg-subtle/30 hover:bg-subtle/60'
 				: 'border-l-transparent hover:bg-subtle/50'
@@ -165,7 +165,7 @@
 		<div
 			id={detailsId}
 			class={[
-				'space-y-2 border-t border-line-subtle bg-subtle/60 px-4 py-3 text-sm wrap-anywhere',
+				'animate-reveal space-y-2 border-t border-line-subtle bg-subtle/60 px-4 py-3 text-sm wrap-anywhere',
 				onread && 'sm:pl-14'
 			]}
 		>
