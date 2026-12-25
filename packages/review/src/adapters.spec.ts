@@ -111,6 +111,18 @@ describe('OpenAI-compatible providers', () => {
 		expect(body).not.toHaveProperty('provider');
 	});
 
+	it('stops file reading without tool_choice none at Cohere', async () => {
+		answerWith({ choices: [{ message: { content: '{}' } }] });
+		answerWith({ choices: [{ message: { content: '{}' } }] });
+		await startChat(other).send(hello, { allowTools: false });
+		await startChat({ ...other, baseUrl: 'https://api.cohere.ai/compatibility/v1' }).send(hello, {
+			allowTools: false
+		});
+		expect(getRequest(0).body).toMatchObject({ tool_choice: 'none' });
+		expect(getRequest(1).body).not.toHaveProperty('tools');
+		expect(getRequest(1).body).not.toHaveProperty('tool_choice');
+	});
+
 	const sharedPool = { limit_source: 'upstream_provider_shared_pool' };
 	const reset = String(Date.parse('2026-01-02T00:00:00Z'));
 
@@ -158,6 +170,7 @@ describe('OpenAI-compatible providers', () => {
 			undefined
 		],
 		['no credit', 402, {}, {}, 'no-credit', undefined],
+		['no credit at Agnes', 403, { code: 'insufficient_user_quota' }, {}, 'no-credit', undefined],
 		['a wrong key', 401, {}, {}, 'bad-key', undefined],
 		['an unknown model', 404, {}, {}, 'model-unavailable', undefined],
 		['a refused request', 400, {}, {}, 'model-refused', undefined]

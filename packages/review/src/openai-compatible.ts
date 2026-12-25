@@ -5,6 +5,7 @@ import { busyError, ModelError } from './model-error.ts';
 import type { ChatInput, Meter, ReviewModel } from './model.ts';
 
 const OPENROUTER_HOST = 'openrouter.ai';
+const COHERE_HOSTS = ['api.cohere.ai', 'api.cohere.com'];
 
 const toolCall = z.looseObject({
 	id: z.string(),
@@ -42,7 +43,9 @@ export function createOpenAiCompatibleModel(
 	meter: Meter
 ): ReviewModel {
 	const { provider, baseUrl, model, apiKey } = options;
-	const isOpenRouter = new URL(baseUrl).hostname === OPENROUTER_HOST;
+	const { hostname } = new URL(baseUrl);
+	const isOpenRouter = hostname === OPENROUTER_HOST;
+	const isCohere = COHERE_HOSTS.includes(hostname);
 	return {
 		provider,
 		model,
@@ -61,10 +64,12 @@ export function createOpenAiCompatibleModel(
 								type: 'json_schema',
 								json_schema: { name: 'review', strict: true, schema }
 							},
-							...(tools.length > 0 && {
-								tools: tools.map((tool) => ({ type: 'function', function: tool })),
-								tool_choice: allowTools ? 'auto' : 'none'
-							}),
+							// Some Cohere models refuse tool_choice 'none', so they get no tools instead
+							...(tools.length > 0 &&
+								(allowTools || !isCohere) && {
+									tools: tools.map((tool) => ({ type: 'function', function: tool })),
+									tool_choice: allowTools ? 'auto' : 'none'
+								}),
 							// Skips hosts that would silently ignore the schema or the tools
 							...(isOpenRouter && { provider: { require_parameters: true } })
 						}
@@ -136,6 +141,10 @@ function toError(
 
 	if (type === 'FreeUsageLimitError') {
 		return new ModelError('free-use-ended', message);
+	}
+	// Agnes sends this with status 403
+	if (error?.code === 'insufficient_user_quota') {
+		return new ModelError('no-credit', message);
 	}
 
 	const waitSeconds = Number(headers.get('retry-after'));
