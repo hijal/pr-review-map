@@ -6,10 +6,12 @@ import {
 	checkPage,
 	expect,
 	NEWEST_COMMIT,
-	removeReview,
+	resetDatabase,
 	startRunningReview,
 	test
 } from './fixtures.ts';
+
+test.afterEach(resetDatabase);
 
 test('home, list, import and settings pages', async ({ page }) => {
 	for (const path of ['/', '/reviews', '/import', '/settings']) {
@@ -147,7 +149,6 @@ test('a stopped review can continue', async ({ page }) => {
 	await checkPage(page);
 	await page.getByRole('button', { name: 'Continue anyway' }).click();
 	await expect(page.getByRole('heading', { name: 'Waiting to start' })).toBeVisible();
-	removeReview(id);
 });
 
 test('a review says when the pull request has a newer commit', async ({ page }) => {
@@ -159,7 +160,6 @@ test('a review says when the pull request has a newer commit', async ({ page }) 
 	await checkPage(page);
 	await page.getByRole('button', { name: 'Review the newest version' }).click();
 	await expect(page.getByRole('alert')).toContainText('No AI model is ready.');
-	removeReview(id);
 });
 
 for (const connection of ['live', 'dropped'] as const) {
@@ -176,6 +176,14 @@ for (const connection of ['live', 'dropped'] as const) {
 		review.stop();
 		await expect(page.getByRole('button', { name: 'Review the newest version' })).toBeVisible();
 		await checkPage(page);
-		removeReview(review.id);
 	});
 }
+
+test('the title has room next to the buttons', async ({ page }) => {
+	await page.goto(`/reviews/${addOutdatedReview()}`);
+	for (const width of [360, 412, 480]) {
+		await page.setViewportSize({ width, height: 800 });
+		const title = await page.getByRole('heading', { level: 1 }).boundingBox();
+		expect(title?.width).toBeGreaterThan(200);
+	}
+});
