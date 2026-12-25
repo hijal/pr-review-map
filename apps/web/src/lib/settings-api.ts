@@ -6,10 +6,15 @@ export type ModelTestAnswer =
 
 export type ModelListProblem = Extract<ModelList, { ok: false }>['reason'];
 
+export type ProviderCheck = {
+	provider: string;
+	keyName: string;
+	result: 'works' | ModelListProblem;
+};
+
 export type ConnectionChecks = {
 	git: boolean;
 	github: boolean;
 	worker: boolean;
-	// Null when no provider is set up
-	ai: { provider: string; keyName: string; result: 'works' | ModelListProblem } | null;
+	providers: ProviderCheck[];
 };

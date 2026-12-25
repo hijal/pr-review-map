@@ -52,9 +52,9 @@ Secrets are replaced before text is stored or sent to an AI. Pattern matching ca
 
 Reviews run in their own process, so closing the browser or an error in a review doesn't stop the app. The worker holds a job for 30 seconds at a time and keeps renewing that. If it crashes, the job becomes free and is tried again, at most three times. The queue is a table, so there is no Redis to install. It runs up to three reviews at once, and the others wait in line. They all count towards the same request limits.
 
-## One provider and one model
+## Several providers, one model at a time
 
-Many providers share the OpenAI format, so one adapter with a base URL and a key covers them all, and a new provider needs no code. It uses plain `fetch`, because the app needs only two requests from the API and an SDK would add a lot for that. No provider is built in. One model does the whole review, which keeps the setup short. Several models and keys can come later.
+Many providers share the OpenAI format, so one adapter with a base URL and a key covers them all, and a new provider needs no code. It uses plain `fetch`, because the app needs only two requests from the API and an SDK would add a lot for that. No provider is built in. Several can be saved, each with its own key and model, and new reviews use the active one. One model does the whole review, which keeps the setup short. A review keeps the provider it was started with, so switching never sends its code somewhere else.
 
 The app has no price list. It counts the cost only when the provider sends it, so the monthly limit can't protect against the others. The request limits always apply.
 

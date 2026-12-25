@@ -141,5 +141,5 @@
 </form>
 
 {#if isSettingUp}
-	<SetupModal onclose={finishSetup} />
+	<SetupModal saveLabel={m.setup_save()} onclose={finishSetup} />
 {/if}

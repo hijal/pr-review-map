@@ -3,17 +3,19 @@
 	import TextField from '#lib/components/settings/TextField.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 
-	type Props = { ai: AiSetup; onconnectionchange?: () => void };
+	type Props = { ai: AiSetup; canRename?: boolean; onconnectionchange?: () => void };
 
-	let { ai = $bindable(), onconnectionchange }: Props = $props();
+	let { ai = $bindable(), canRename = true, onconnectionchange }: Props = $props();
 </script>
 
-<TextField
-	label={m.ai_name()}
-	pattern="[a-z0-9][a-z0-9\-]*"
-	maxlength={50}
-	bind:value={ai.provider}
-/>
+{#if canRename}
+	<TextField
+		label={m.ai_name()}
+		pattern="[a-z0-9][a-z0-9\-]*"
+		maxlength={50}
+		bind:value={ai.provider}
+	/>
+{/if}
 <TextField
 	label={m.ai_url()}
 	type="url"
