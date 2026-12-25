@@ -309,6 +309,22 @@ describe('analyzeChange', () => {
 		expect(sent[2][0].text).not.toContain('Planted');
 	});
 
+	it('checks a finding on a copied file with the text of its original', async () => {
+		const files = [file('src/a.ts'), file('src/copy.ts', { identicalTo: 'src/a.ts' })];
+		const { result, sent } = analyze(
+			[
+				say({ ...groupAnswer, findings: [{ ...finding, path: 'src/copy.ts' }] }),
+				say(overviewAnswer),
+				say({ findings: [judge('confirmed')], disprovedGaps: [] }),
+				say(mapAnswer)
+			],
+			{ change: createChange(files, { 'src/a.ts': CONTENT, 'src/copy.ts': CONTENT }) }
+		);
+		expect((await result).findings).toMatchObject([{ path: 'src/copy.ts' }]);
+		expect(sent[2][0].text).toContain('=== "src/copy.ts"');
+		expect(sent[2][0].text).toContain('run(input);');
+	});
+
 	it('keeps the review when the map is unusable twice', async () => {
 		const badMap = say({ ...mapAnswer, edges: [{ from: 'a', to: 'b', label: '', kind: 'flow' }] });
 		const { result, sent } = analyze([say(groupAnswer), say(overviewAnswer), badMap, badMap]);

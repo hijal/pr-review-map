@@ -8,7 +8,12 @@ import {
 	UnreachableError,
 	withCollectedChange
 } from '@pr-review-map/collect';
-import { canReviewPrivate, hideSecrets, type ModelChoice } from '@pr-review-map/core';
+import {
+	canReviewPrivate,
+	hideSecrets,
+	type ModelChoice,
+	type Settings
+} from '@pr-review-map/core';
 import {
 	addUsage,
 	canUseTools,
@@ -66,7 +71,7 @@ export async function review(db: Database, job: Job, tempRoot: string): Promise<
 			settings,
 			process.env,
 			createMeter(
-				() => reserveRequest(db, choice, settings, { reviewId: id }),
+				() => reserveForJob(db, job, choice, settings),
 				(usage) => addUsage(db, choice, usage, { reviewId: id })
 			)
 		),
@@ -139,4 +144,12 @@ function getOutcome(error: unknown, job: Job): JobOutcome {
 	}
 	const delayMs = isOffline ? RECONNECT_MS : RETRY_DELAY_MS;
 	return { problem, retryAt: new Date(Date.now() + delayMs) };
+}
+
+// After a long sleep of the computer another worker can have this review, and both would pay for it
+export function reserveForJob(db: Database, job: Job, choice: ModelChoice, settings: Settings) {
+	if (!renewLease(db, job)) {
+		throw new Error('The review was deleted or taken over by another worker');
+	}
+	return reserveRequest(db, choice, settings, { reviewId: job.review.id });
 }

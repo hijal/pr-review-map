@@ -1,3 +1,4 @@
+import type { ChangedFile } from '@pr-review-map/collect';
 import type { ReviewResult } from '@pr-review-map/core';
 import type { VerifierAnswer } from './answers.ts';
 import { groupFiles, type PreparedFile } from './prepare-files.ts';
@@ -12,9 +13,19 @@ export type VerifiedFindings = {
 };
 
 // The same grouping as for reading, so one request is usually enough for all findings
-export function groupFindings(findings: Finding[], prepared: PreparedFile[]) {
+export function groupFindings(
+	findings: Finding[],
+	{ prepared, copies }: { prepared: PreparedFile[]; copies: ChangedFile[] }
+) {
 	const paths = new Set(findings.map((finding) => finding.path));
-	return groupFiles(prepared.filter(({ file }) => paths.has(file.path))).map((files) => ({
+	// A copy has no text of its own, so it is shown with the text of its original
+	const copied = copies.flatMap((copy) =>
+		prepared
+			.filter(({ file }) => file.path === copy.identicalTo)
+			.map((original) => ({ ...original, file: copy }))
+	);
+	const shown = [...prepared, ...copied].filter(({ file }) => paths.has(file.path));
+	return groupFiles(shown).map((files) => ({
 		files,
 		findings: findings.filter((finding) => files.some(({ file }) => file.path === finding.path))
 	}));

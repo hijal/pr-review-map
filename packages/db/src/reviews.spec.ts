@@ -58,6 +58,15 @@ describe('reviews', () => {
 		expect(deleteReview(db, id)).toBe(false);
 	});
 
+	it('keeps the tick of a file named like an object property', () => {
+		const [first] = example.files;
+		const files = [...example.files, { ...first, path: 'constructor' }];
+		const id = importReview(db, { ...example, files });
+		updateReviewState(db, id, { filesRead: { constructor: true } });
+		updateReviewState(db, id, { filesRead: { [first.path]: true } });
+		expect(getReview(db, id)?.state.filesRead).toEqual(['constructor', first.path]);
+	});
+
 	it('remembers ticks, dismissals and notes', () => {
 		const id = importReview(db, example);
 		const [first, second] = example.files.map((file) => file.path);
