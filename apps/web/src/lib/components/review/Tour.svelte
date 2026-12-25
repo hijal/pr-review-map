@@ -65,7 +65,7 @@
 	function changeSpeed(value: string) {
 		speed = value;
 		if (playing) {
-			narrate();
+			narrator.setRate(Number(speed));
 		}
 	}
 </script>
@@ -112,7 +112,13 @@
 					aria-hidden="true"
 					class="block h-1 w-full"
 				>
-					<rect x="0" width={index + 1} height="1" class="fill-primary" />
+					{#if playing && !narrator.voice}
+						<rect x="0" width={index} height="1" class="fill-primary" />
+						<rect x={index} width="1" height="1" class="fill-primary/25" />
+						<rect x={index} width={narrator.progress} height="1" class="fill-primary" />
+					{:else}
+						<rect x="0" width={index + 1} height="1" class="fill-primary" />
+					{/if}
 				</svg>
 			</div>
 		</div>
