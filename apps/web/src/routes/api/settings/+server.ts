@@ -3,9 +3,10 @@ import { saveSettings } from '@pr-review-map/db';
 import { getDatabase } from '#lib/server/database.ts';
 import { HTTP_STATUS } from '#lib/server/http-status.ts';
 import type { RequestHandler } from './$types';
+import { readJson } from '#lib/server/read-json.ts';
 
 export const PUT: RequestHandler = async ({ request }) => {
-	const input = Settings.safeParse(await request.json());
+	const input = Settings.safeParse(await readJson(request));
 	if (!input.success) {
 		const issues = input.error.issues.map(({ path, message }) => ({
 			path: path.join('.'),

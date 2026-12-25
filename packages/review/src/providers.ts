@@ -13,7 +13,7 @@ export function listProviders(settings: Settings): Provider[] {
 		{ id: OPENROUTER, baseUrl: OPENROUTER_URL, keyName: 'OPENROUTER_API_KEY' },
 		...settings.otherProviders.map(({ id, baseUrl, keyName }) => ({
 			id,
-			baseUrl: baseUrl.replace(/\/+$/, ''),
+			baseUrl: baseUrl.replace(/(?<!\/)\/+$/, ''),
 			keyName
 		}))
 	];
@@ -42,7 +42,8 @@ export async function checkKey({ id, baseUrl }: Provider, apiKey: string): Promi
 	let answer;
 	try {
 		answer = await sendJson(`${baseUrl}/${path}`, { headers });
-	} catch {
+	} catch (error) {
+		console.error(`Checking the ${id} key failed:`, error instanceof Error ? error.message : error);
 		return { result: 'unreachable' };
 	}
 
