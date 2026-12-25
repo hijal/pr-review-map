@@ -38,6 +38,18 @@ test('the home page animation can be paused', async ({ page }) => {
 	await expect.poll(countRunning).toBeGreaterThan(0);
 });
 
+test('a long page has a button back to the top', async ({ page }) => {
+	await page.goto('/settings');
+	const button = page.getByRole('button', { name: 'Back to top' });
+	await expect(button).toBeHidden();
+	await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+	await expect(button).toBeVisible();
+	await checkPage(page);
+	await button.click();
+	await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(0);
+	await expect(button).toBeHidden();
+});
+
 test('import error', async ({ page }) => {
 	await page.goto('/import');
 	await page

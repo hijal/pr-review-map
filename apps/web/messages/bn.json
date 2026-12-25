@@ -5,6 +5,7 @@
 	"nav_home": "হোম",
 	"nav_reviews": "রিভিউ",
 	"nav_import": "ইমপোর্ট",
+	"back_to_top": "উপরে ফিরে যান",
 	"recent_reviews": "সাম্প্রতিক রিভিউ",
 	"all_reviews": "সব রিভিউ",
 	"no_reviews": "এখনো কোনো রিভিউ নেই। এখানে দেখতে একটি review.json ফাইল ইমপোর্ট করুন।",
