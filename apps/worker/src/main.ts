@@ -17,20 +17,20 @@ import { cleanTemp } from './clean-temp.ts';
 
 const POLL_MS = 1000;
 const CLEAN_MS = 60 * 60_000;
+const MAX_REVIEWS = 3;
 
 const dataDir = getDataDir(process.env.DATA_DIR);
 const tempRoot = path.join(dataDir, 'temp');
 const db = openDatabase(dataDir);
-const workerId = randomUUID();
-let currentJob: Job | undefined;
+const runningJobs = new Set<Job>();
 
 saveHeartbeat(db);
 setInterval(() => saveHeartbeat(db), HEARTBEAT_MS);
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
 	process.on(signal, () => {
-		if (currentJob) {
-			releaseJob(db, currentJob);
+		for (const job of runningJobs) {
+			releaseJob(db, job);
 		}
 		process.exit(0);
 	});
@@ -43,20 +43,27 @@ setInterval(() => {
 
 console.log('Worker is ready');
 
-for (;;) {
-	currentJob = claimJob(db, workerId);
-	if (currentJob) {
-		const job = currentJob;
-		await runJob(db, job, () => review(db, job, tempRoot));
-	} else {
-		await sleep(POLL_MS);
-	}
-}
+await Promise.all(Array.from({ length: MAX_REVIEWS }, takeJobs));
 
 async function cleanUp() {
 	await cleanTemp(tempRoot);
 	const { keepDays } = getSettings(db);
 	if (keepDays !== null) {
 		deleteOldReviews(db, keepDays);
+	}
+}
+
+async function takeJobs() {
+	// With an id of its own, a job that was lost during a long sleep can't run twice
+	const workerId = randomUUID();
+	for (;;) {
+		const job = claimJob(db, workerId);
+		if (!job) {
+			await sleep(POLL_MS);
+			continue;
+		}
+		runningJobs.add(job);
+		await runJob(db, job, () => review(db, job, tempRoot));
+		runningJobs.delete(job);
 	}
 }

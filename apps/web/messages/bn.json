@@ -133,7 +133,7 @@
 	"test_passed": "পাস",
 	"test_failed": "ফেল",
 	"progress_waiting": "শুরুর অপেক্ষায়",
-	"progress_waiting_next": "এই রিভিউ এরপর শুরু হবে। আপনি পেজটি বন্ধ করতে পারেন।",
+	"progress_waiting_next": "এই রিভিউ লাইনে আছে। আপনি পেজটি বন্ধ করতে পারেন।",
 	"progress_running": "রিভিউ চলছে",
 	"progress_running_next": "কয়েক মিনিট লাগতে পারে। পেজটি বন্ধ করে পরে ফিরে আসতে পারেন।",
 	"progress_refresh": "আবার দেখুন",

@@ -133,7 +133,7 @@
 	"test_passed": "Passed",
 	"test_failed": "Failed",
 	"progress_waiting": "Waiting to start",
-	"progress_waiting_next": "This review is next in line. You can close this page.",
+	"progress_waiting_next": "This review is in line. You can close this page.",
 	"progress_running": "Review in progress",
 	"progress_running_next": "This can take several minutes. You can close this page and come back.",
 	"progress_refresh": "Check again",

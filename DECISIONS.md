@@ -50,7 +50,7 @@ Secrets are replaced before text is stored or sent to an AI. Pattern matching ca
 
 ## A separate worker with a queue in SQLite
 
-Reviews run in their own process, so closing the browser or an error in a review doesn't stop the app. The worker holds a job for 30 seconds at a time and keeps renewing that. If it crashes, the job becomes free and is tried again, at most three times. The queue is a table, so there is no Redis to install.
+Reviews run in their own process, so closing the browser or an error in a review doesn't stop the app. The worker holds a job for 30 seconds at a time and keeps renewing that. If it crashes, the job becomes free and is tried again, at most three times. The queue is a table, so there is no Redis to install. It runs up to three reviews at once, and the others wait in line. They all count towards the same request limits.
 
 ## One provider and one model
 
