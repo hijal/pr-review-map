@@ -88,7 +88,7 @@
 <div class="mt-6 lg:grid lg:grid-cols-[13.5rem_minmax(0,1fr)] lg:items-start lg:gap-8">
 	<nav
 		aria-label={m.settings_title()}
-		class="animate-enter hidden rounded-lg border border-line bg-surface p-2 shadow-2xs lg:sticky lg:top-6 lg:block"
+		class="animate-enter hidden rounded-lg border border-line bg-surface p-2 shadow-2xs lg:sticky lg:top-17 lg:block"
 	>
 		<ul class="space-y-0.5">
 			{#each sections as section (section.id)}

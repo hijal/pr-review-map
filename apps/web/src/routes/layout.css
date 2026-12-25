@@ -45,6 +45,11 @@
 	:root {
 		color-scheme: light dark;
 		scroll-behavior: smooth;
+
+		/* Keeps the sticky header off the place a link or the keyboard scrolls to */
+		@variant sm {
+			scroll-padding-top: --spacing(11);
+		}
 	}
 
 	:root[data-theme='light'] {

@@ -13,7 +13,7 @@
 	<link rel="icon" href={favicon} />
 </svelte:head>
 
-<header class="border-b border-line bg-subtle">
+<header class="z-20 border-b border-line bg-subtle sm:sticky sm:top-0">
 	<nav
 		aria-label={m.nav_label()}
 		class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-x-4 px-4"
