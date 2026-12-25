@@ -8,6 +8,8 @@
 	import favicon from '#lib/assets/favicon.svg';
 
 	let { data }: PageProps = $props();
+
+	let paused = $state(false);
 </script>
 
 <svelte:head>
@@ -18,7 +20,13 @@
 	class="animate-enter relative overflow-hidden rounded-xl border border-line bg-surface shadow-xs"
 >
 	<!-- Subtle ambient animated flow lines behind the hero -->
-	<div aria-hidden="true" class="pointer-events-none absolute inset-0 overflow-hidden opacity-45">
+	<div
+		aria-hidden="true"
+		class={[
+			'pointer-events-none absolute inset-0 overflow-hidden opacity-45',
+			paused && 'animations-paused'
+		]}
+	>
 		<svg viewBox="0 0 1000 380" preserveAspectRatio="none" fill="none" class="h-full w-full">
 			<path
 				d="M -20 75 C 210 75, 310 215, 560 215 C 760 215, 840 110, 1020 110"
@@ -135,11 +143,16 @@
 
 		<!-- Continuous 5-scene looping PR review pipeline animation -->
 		<div
-			aria-hidden="true"
-			class="bg-hero-grid relative flex flex-col justify-between border-t border-line-subtle bg-subtle/60 p-5 lg:border-t-0 lg:border-l lg:p-6"
+			class={[
+				'bg-hero-grid relative flex flex-col justify-between border-t border-line-subtle bg-subtle/60 p-5 lg:border-t-0 lg:border-l lg:p-6',
+				paused && 'animations-paused'
+			]}
 		>
 			<!-- Stage timeline pills -->
-			<div class="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-medium">
+			<div
+				aria-hidden="true"
+				class="flex flex-wrap items-center justify-center gap-1.5 text-[11px] font-medium"
+			>
 				<span class="reel-step reel-s1 rounded-full border px-2 py-0.5">
 					{m.files_title()}
 				</span>
@@ -158,7 +171,7 @@
 			</div>
 
 			<!-- Animated 5-scene stage viewport -->
-			<div class="relative mx-auto my-4 h-48 w-full max-w-sm">
+			<div aria-hidden="true" class="relative mx-auto my-4 h-48 w-full max-w-sm">
 				<!-- Scene 1: Code Changes / Diff -->
 				<div
 					class="reel-scene reel-s1 absolute inset-0 flex flex-col justify-center rounded-lg border border-line bg-surface p-3.5 shadow-sm"
@@ -417,8 +430,28 @@
 			</div>
 
 			<!-- Smooth looping playback bar -->
-			<div class="mx-auto h-1 w-full max-w-sm overflow-hidden rounded-full bg-line-subtle">
-				<div class="reel-progress h-full w-full rounded-full bg-link"></div>
+			<div class="mx-auto flex w-full max-w-sm items-center gap-1">
+				<div aria-hidden="true" class="h-1 flex-1 overflow-hidden rounded-full bg-line-subtle">
+					<div class="reel-progress h-full w-full rounded-full bg-link"></div>
+				</div>
+				<button
+					type="button"
+					class="inline-flex size-11 cursor-pointer items-center justify-center rounded-md text-muted transition-colors duration-150 hover:bg-control-hover hover:text-ink motion-reduce:hidden"
+					aria-label={paused ? m.tour_play() : m.tour_pause()}
+					onclick={() => (paused = !paused)}
+				>
+					<svg viewBox="0 0 16 16" aria-hidden="true" class="size-3.5 fill-current">
+						{#if paused}
+							<path
+								d="M4.018 14 14.41 8.196a.75.75 0 0 0 0-1.31L4.018 1.08A.75.75 0 0 0 3 1.736v11.61a.75.75 0 0 0 1.018.654Z"
+							/>
+						{:else}
+							<path
+								d="M4.5 2.5A1.5 1.5 0 0 1 6 4v8a1.5 1.5 0 0 1-3 0V4a1.5 1.5 0 0 1 1.5-1.5Zm7 0A1.5 1.5 0 0 1 13 4v8a1.5 1.5 0 0 1-3 0V4a1.5 1.5 0 0 1 1.5-1.5Z"
+							/>
+						{/if}
+					</svg>
+				</button>
 			</div>
 		</div>
 	</div>
