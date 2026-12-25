@@ -20,7 +20,7 @@ import {
 	PROMPT_VERSION,
 	VERIFIER_PROMPT
 } from './prompts/index.ts';
-import { estimateReview, needsConfirmation } from './size.ts';
+import { estimateReview, needsConfirmation, raiseLimits } from './size.ts';
 import { checkFindings } from './check-findings.ts';
 import { findRelatedFiles, showRelated } from './related-files.ts';
 import { applyVerdicts, findDisprovedGaps, groupFindings, listGaps } from './verify.ts';
@@ -72,7 +72,7 @@ export async function analyzeChange(options: AnalyzeOptions): Promise<ReviewResu
 		throw new ModelError('too-large', 'The review needs more than the limits allow');
 	}
 
-	const checkBudget = createBudgetCheck(options);
+	const checkBudget = createBudgetCheck(options, estimate);
 	const createAsker = ({ model, canUseTools }: Reviewer) => ({
 		model,
 		checkBudget,
@@ -280,14 +280,20 @@ async function readOwnerGuidance({ readBaseFile }: CollectedChange) {
 	return content.kind === 'text' ? escapeTags(content.text.slice(0, MAX_GUIDANCE_CHARS)) : '';
 }
 
-function createBudgetCheck({ settings, isSizeConfirmed, getUsage }: AnalyzeOptions) {
-	const { limits } = settings;
+function createBudgetCheck(
+	{ settings, isSizeConfirmed, getUsage }: AnalyzeOptions,
+	estimate: ReviewEstimate
+) {
+	const limits = isSizeConfirmed ? raiseLimits(settings.limits, estimate) : settings.limits;
+	// Every time I continue, the raised limits start again, or the review would stop at once
+	const before = isSizeConfirmed ? getUsage() : { requests: 0, tokens: 0 };
 	const endsAt = Date.now() + limits.minutes * 60_000;
 	return () => {
 		const used = getUsage();
 		if (
-			!isSizeConfirmed &&
-			(used.requests >= limits.requests || used.tokens >= limits.tokens || Date.now() > endsAt)
+			used.requests - before.requests >= limits.requests ||
+			used.tokens - before.tokens >= limits.tokens ||
+			Date.now() > endsAt
 		) {
 			throw new ModelError('too-large', 'The review reached one of its limits');
 		}

@@ -6,6 +6,7 @@ import { getGeminiCost } from './prices.ts';
 const CHARS_PER_TOKEN = 3;
 const INSTRUCTION_TOKENS = 3_000;
 const ANSWER_TOKENS = 5_000;
+const CONFIRMED_FACTOR = 2;
 
 type SizeInput = {
 	files: { added: number; deleted: number }[];
@@ -16,7 +17,7 @@ type SizeInput = {
 	verifier: Reviewer;
 };
 
-// Requests are the most it can take, with every allowed file-reader call
+// Requests are for every allowed file-reader call and findings in every group, but no repeated answers
 export function estimateReview(input: SizeInput): ReviewEstimate {
 	const { files, groups, settings, relatedChars, analyzer, verifier } = input;
 	const { limits } = settings;
@@ -29,7 +30,10 @@ export function estimateReview(input: SizeInput): ReviewEstimate {
 		input: readTokens + steps * INSTRUCTION_TOKENS,
 		output: steps * ANSWER_TOKENS
 	};
-	const verifying = { input: readTokens + INSTRUCTION_TOKENS, output: ANSWER_TOKENS };
+	const verifying = {
+		input: readTokens + groups.length * INSTRUCTION_TOKENS,
+		output: groups.length * ANSWER_TOKENS
+	};
 	const costs = [
 		getCost(analyzer.model, settings, analyzing),
 		getCost(verifier.model, settings, verifying)
@@ -38,7 +42,8 @@ export function estimateReview(input: SizeInput): ReviewEstimate {
 	return {
 		files: files.length,
 		lines,
-		requests: steps + (steps - 1) * countReads(analyzer) + 1 + countReads(verifier),
+		requests:
+			steps + (steps - 1) * countReads(analyzer) + groups.length * (1 + countReads(verifier)),
 		tokens: analyzing.input + analyzing.output + verifying.input + verifying.output,
 		cost: costs.reduce((sum, cost) => (sum === null || cost === null ? null : sum + cost), 0),
 		isLarge: files.length > limits.largeFiles || lines > limits.largeLines
@@ -63,4 +68,16 @@ function getCost(
 		return 0;
 	}
 	return model.provider === GEMINI ? getGeminiCost(model.model, input, output) : null;
+}
+
+// A review that I let continue still stops when it needs far more than expected
+export function raiseLimits(
+	{ requests, tokens, minutes }: Settings['limits'],
+	estimate: ReviewEstimate
+) {
+	return {
+		requests: Math.max(requests, estimate.requests * CONFIRMED_FACTOR),
+		tokens: Math.max(tokens, estimate.tokens * CONFIRMED_FACTOR),
+		minutes: minutes * CONFIRMED_FACTOR
+	};
 }

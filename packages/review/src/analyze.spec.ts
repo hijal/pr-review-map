@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { analyzeChange, type AnalyzeOptions } from './analyze.ts';
 import type { GroupAnswer, MapAnswer, OverviewAnswer, VerifierAnswer } from './answers.ts';
 import type { ChatInput, ModelReply, ReviewModel } from './model.ts';
+import { estimateReview } from './size.ts';
 
 const CONTENT = "import { run } from './run.ts';\n\nrun(input);\n";
 
@@ -282,6 +283,38 @@ describe('analyzeChange', () => {
 		const replies = [say(groupAnswer), say(overviewAnswer), say(mapAnswer)];
 		const confirmed = analyze(replies, { change: large, getUsage, isSizeConfirmed: true });
 		expect((await confirmed.result).totals.added).toBe(30_001);
+	});
+
+	it('stops a confirmed review that needs twice as much as expected', async () => {
+		let requests = 100;
+		// One group takes 28 requests at most, so 56 more are allowed
+		const getUsage = () => ({ requests, tokens: 0 });
+		const steps = {
+			get: () => undefined,
+			save: () => {
+				requests += 28;
+			}
+		};
+		const { result, sent } = analyze([say(groupAnswer), say(overviewAnswer), say(mapAnswer)], {
+			getUsage,
+			steps,
+			isSizeConfirmed: true
+		});
+		await expect(result).rejects.toMatchObject({ problem: 'too-large' });
+		expect(sent).toHaveLength(2);
+	});
+
+	it('counts a verifier request for every group', () => {
+		const reviewer = { model: createFakeModel([]).model, canUseTools: true };
+		const estimate = estimateReview({
+			files: [],
+			groups: [[], []],
+			settings: DEFAULT_SETTINGS,
+			relatedChars: 0,
+			analyzer: reviewer,
+			verifier: reviewer
+		});
+		expect(estimate.requests).toBe(46);
 	});
 
 	it('shows only findings that the verifier confirms', async () => {

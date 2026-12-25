@@ -138,7 +138,7 @@
 	"problem_no_access": "This computer can't read the pull request",
 	"problem_no_access_next": "Check the link. For a private repository, sign in with gh auth login or set GITHUB_TOKEN, then start a new review.",
 	"problem_too_large": "This review needs more than your limits allow",
-	"problem_too_large_next": "It has stopped to ask you. Finished work is saved. You can continue without the limits for one review, or split the pull request into smaller ones.",
+	"problem_too_large_next": "It has stopped to ask you. Finished work is saved. You can continue with higher limits, about twice the estimate, or split the pull request into smaller ones.",
 	"problem_model_busy": "The AI model is busy",
 	"problem_model_busy_next": "Finished work is saved. To use another model, choose it in the settings and start a new review.",
 	"problem_limit_reached": "Your AI limit is reached",
