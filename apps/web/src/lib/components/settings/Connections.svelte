@@ -99,7 +99,7 @@
 				class="animate-reveal divide-y divide-line-subtle overflow-hidden rounded-lg border border-line bg-subtle/40 text-sm"
 			>
 				{#each rows as { label, result, tone } (label)}
-					{@const style = toneStyles[tone]}
+					{const style = $derived(toneStyles[tone])}
 					<li class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 wrap-anywhere">
 						<span class="font-medium text-ink">{label}</span>
 						<span

@@ -104,15 +104,17 @@
 	class="divide-y divide-line-subtle overflow-hidden rounded-lg border border-line bg-surface shadow-2xs"
 >
 	{#each reviews as review (review.id)}
-		{@const tone =
+		{const tone = $derived(
 			review.status === 'ready' && review.decision
 				? decisionStyles[review.decision]
-				: statusStyles[review.status]}
-		{@const badgeLabel =
+				: statusStyles[review.status]
+		)}
+		{const badgeLabel = $derived(
 			review.status === 'ready' && review.decision
 				? decisionLabels[review.decision]()
-				: statusLabels[review.status]()}
-		{@const prPath = githubPullRequestPath(review)}
+				: statusLabels[review.status]()
+		)}
+		{const prPath = $derived(githubPullRequestPath(review))}
 		<li
 			class="group flex flex-wrap items-center justify-between gap-3 px-4 py-3.5 transition-colors duration-150 hover:bg-subtle/70 motion-reduce:transition-none"
 		>
