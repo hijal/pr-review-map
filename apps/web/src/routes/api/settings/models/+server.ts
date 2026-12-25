@@ -1,9 +1,22 @@
-import { getSettings } from '@pr-review-map/db';
-import { listOpenRouterModels } from '@pr-review-map/review';
-import { getDatabase } from '#lib/server/database.ts';
+import { AiSetup } from '@pr-review-map/core';
+import { listModels } from '@pr-review-map/review';
+import { HTTP_STATUS } from '#lib/server/http-status.ts';
+import { readJson } from '#lib/server/read-json.ts';
 import type { RequestHandler } from './$types';
 
-export const GET: RequestHandler = async () => {
-	const { openRouter } = getSettings(getDatabase());
-	return Response.json(await listOpenRouterModels(openRouter.allowPaid));
+const Connection = AiSetup.pick({ baseUrl: true, keyName: true });
+
+export const POST: RequestHandler = async ({ request }) => {
+	if (request.headers.get('content-type') !== 'application/json') {
+		return new Response('Expected application/json', {
+			status: HTTP_STATUS.UNSUPPORTED_MEDIA_TYPE
+		});
+	}
+	const input = Connection.safeParse(await readJson(request));
+	if (!input.success) {
+		return new Response('Expected a base URL and a key variable', {
+			status: HTTP_STATUS.BAD_REQUEST
+		});
+	}
+	return Response.json(await listModels(input.data, process.env));
 };

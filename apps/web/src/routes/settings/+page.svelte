@@ -1,20 +1,17 @@
 <script lang="ts">
-	import { GEMINI, OPENROUTER } from '@pr-review-map/core';
 	import { untrack } from 'svelte';
 	import { invalidateAll } from '$app/navigation';
 	import Button from '#lib/components/Button.svelte';
 	import Panel from '#lib/components/Panel.svelte';
 	import Select from '#lib/components/Select.svelte';
-	import Checkbox from '#lib/components/settings/Checkbox.svelte';
 	import Connections from '#lib/components/settings/Connections.svelte';
-	import ModelPicker from '#lib/components/settings/ModelPicker.svelte';
 	import NumberField from '#lib/components/settings/NumberField.svelte';
-	import OtherProviders from '#lib/components/settings/OtherProviders.svelte';
 	import Usage from '#lib/components/settings/Usage.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale, isLocale, setLocale } from '#lib/paraglide/runtime.js';
 	import type { PageProps } from './$types';
 	import Icon from '#lib/components/Icon.svelte';
+	import AiProvider from '#lib/components/settings/AiProvider.svelte';
 
 	const LANGUAGES = [
 		{ value: 'en', label: 'English' },
@@ -27,12 +24,6 @@
 	let saving = $state(false);
 	let saved = $state(false);
 	let problem = $state('');
-
-	const providers = $derived([
-		GEMINI,
-		OPENROUTER,
-		...settings.otherProviders.map((provider) => provider.id).filter(Boolean)
-	]);
 
 	function changeLanguage(language: string) {
 		if (isLocale(language)) {
@@ -67,10 +58,7 @@
 		{ id: 'language', label: m.language_title },
 		{ id: 'connections', label: m.checks_title },
 		{ id: 'usage', label: m.usage_title },
-		{ id: 'models', label: m.models_title },
-		{ id: 'gemini', label: m.gemini_title },
-		{ id: 'openrouter', label: m.openrouter_title },
-		{ id: 'other-providers', label: m.others_title },
+		{ id: 'ai-provider', label: m.ai_title },
 		{ id: 'limits', label: m.limits_title },
 		{ id: 'keep', label: m.keep_title }
 	];
@@ -134,82 +122,12 @@
 		/>
 
 		<form class="space-y-6" onsubmit={save}>
-			<Panel
-				title={m.models_title()}
-				description={m.models_help()}
-				sectionId="models"
+			<AiProvider
+				sectionId="ai-provider"
 				spaced={false}
-			>
-				<div class="space-y-5">
-					<ModelPicker
-						title={m.model_analyzer()}
-						bind:choice={settings.analyzer}
-						{providers}
-						geminiModels={data.geminiModels}
-						testRequests={data.testRequests}
-					/>
-					<ModelPicker
-						title={m.model_verifier()}
-						help={m.model_verifier_help()}
-						bind:choice={settings.verifier}
-						{providers}
-						geminiModels={data.geminiModels}
-						testRequests={data.testRequests}
-					/>
-				</div>
-			</Panel>
-
-			<Panel title={m.gemini_title()} sectionId="gemini" spaced={false}>
-				<Checkbox
-					label={m.gemini_paid()}
-					help={m.gemini_paid_help()}
-					bind:checked={settings.geminiIsPaid}
-				/>
-				<div class="mt-4 max-w-xs">
-					<NumberField
-						label={m.cost_limit()}
-						min="0"
-						step="0.01"
-						required
-						bind:value={settings.monthlyCostLimit}
-					/>
-				</div>
-			</Panel>
-
-			<Panel title={m.openrouter_title()} sectionId="openrouter" spaced={false}>
-				<Checkbox
-					label={m.openrouter_paid()}
-					help={m.openrouter_paid_help()}
-					bind:checked={settings.openRouter.allowPaid}
-				/>
-				<p class="mt-3 text-sm">
-					<a
-						href="https://openrouter.ai/settings/privacy"
-						rel="noreferrer"
-						class="inline-flex min-h-11 items-center gap-1.5 font-medium text-link hover:underline"
-					>
-						{m.openrouter_privacy()}
-						<Icon name="external-link" class="size-3.5" />
-					</a>
-				</p>
-				<div class="mt-3 grid gap-4 sm:grid-cols-2">
-					<NumberField
-						label={m.limit_per_minute()}
-						required
-						bind:value={settings.openRouter.requestsPerMinute}
-					/>
-					<NumberField
-						label={m.limit_per_day()}
-						required
-						bind:value={settings.openRouter.requestsPerDay}
-					/>
-				</div>
-			</Panel>
-
-			<OtherProviders
-				sectionId="other-providers"
-				spaced={false}
-				bind:providers={settings.otherProviders}
+				bind:ai={settings.ai}
+				bind:monthlyCostLimit={settings.monthlyCostLimit}
+				testRequests={data.testRequests}
 			/>
 
 			<Panel

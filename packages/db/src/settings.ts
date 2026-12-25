@@ -3,6 +3,7 @@ import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from './client.ts';
 import { settings } from './schema.ts';
+import { convertOldSettings } from './old-settings.ts';
 
 const SETTINGS_KEY = 'settings';
 const NO_TOOLS_KEY = 'models-without-tools';
@@ -11,7 +12,7 @@ const nameList = z.array(z.string());
 
 export function getSettings(db: Database): Settings {
 	const value = readValue(db, SETTINGS_KEY);
-	return value === undefined ? DEFAULT_SETTINGS : Settings.parse(value);
+	return value === undefined ? DEFAULT_SETTINGS : Settings.parse(convertOldSettings(value));
 }
 
 export function saveSettings(db: Database, value: Settings) {

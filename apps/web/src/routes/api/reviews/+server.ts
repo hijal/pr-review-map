@@ -8,7 +8,7 @@ import {
 	TooLargeToCompareError,
 	UnreachableError
 } from '@pr-review-map/collect';
-import { canReviewPrivate, NewReview, type NewReviewFailure } from '@pr-review-map/core';
+import { NewReview, type NewReviewFailure } from '@pr-review-map/core';
 import { addReview, findSameReview, getSettings } from '@pr-review-map/db';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { getDatabase } from '#lib/server/database.ts';
@@ -34,9 +34,8 @@ export const POST: RequestHandler = async ({ request }) => {
 
 	const db = getDatabase();
 	const settings = getSettings(db);
-	const { analyzer } = settings;
-	const verifier = settings.verifier ?? analyzer;
-	if (!analyzer || !verifier || !isAiReady(settings)) {
+	const { ai } = settings;
+	if (!ai || !isAiReady(settings)) {
 		return fail({ reason: 'ai-not-set-up' }, HTTP_STATUS.CONFLICT);
 	}
 
@@ -49,9 +48,10 @@ export const POST: RequestHandler = async ({ request }) => {
 			base,
 			head,
 			language: getLocale(),
-			...analyzer,
-			verifierProvider: verifier.provider,
-			verifierModel: verifier.model,
+			provider: ai.provider,
+			model: ai.model,
+			verifierProvider: ai.provider,
+			verifierModel: ai.model,
 			guidanceId: await getFileId(link, base, OWNER_GUIDANCE_FILE, token)
 		};
 		const sameId = input.data.isRepeat ? undefined : findSameReview(db, details, PROMPT_VERSION);
@@ -59,13 +59,11 @@ export const POST: RequestHandler = async ({ request }) => {
 			return Response.json({ id: sameId });
 		}
 
-		const choices = [analyzer, verifier];
-		if (isPrivate && !choices.every((choice) => canReviewPrivate(choice, settings))) {
+		if (isPrivate && !ai.allowPrivate) {
 			return fail({ reason: 'private-not-allowed' }, HTTP_STATUS.FORBIDDEN);
 		}
 		if (isPrivate && !input.data.sendPrivate) {
-			const provider = [...new Set(choices.map((choice) => choice.provider))].join(', ');
-			return fail({ reason: 'confirm-private', provider }, HTTP_STATUS.CONFLICT);
+			return fail({ reason: 'confirm-private', provider: ai.provider }, HTTP_STATUS.CONFLICT);
 		}
 		const id = addReview(db, { ...details, title });
 		return Response.json({ id }, { status: HTTP_STATUS.CREATED });

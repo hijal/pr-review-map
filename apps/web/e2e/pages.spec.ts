@@ -117,25 +117,26 @@ test('the page says when the worker is not running', async ({ page }) => {
 
 test('settings are saved and checked', async ({ page }) => {
 	await page.goto('/settings');
-	const reviewing = page.getByRole('group', { name: 'Reviewing' });
-	await reviewing.getByLabel('Provider').selectOption('gemini');
-	await reviewing.getByLabel('Model name').fill('gemini-4-hydrogen');
 	await page.getByRole('button', { name: 'Add a provider' }).click();
 	await page.getByLabel('Short name').fill('other');
 	await page.getByLabel('Base URL').fill('https://ai.example/v1');
 	await page.getByLabel('Key variable in .env').fill('OTHER_API_KEY');
+	await page.getByLabel('Model name').fill('some-model');
 	await page.getByRole('button', { name: 'Save settings' }).click();
 	await expect(page.getByText('Settings saved.')).toBeVisible();
 	await checkPage(page);
 
 	await page.reload();
-	await expect(reviewing.getByLabel('Model name')).toHaveValue('gemini-4-hydrogen');
-	await reviewing.getByRole('button', { name: 'Test this model' }).click();
+	await expect(page.getByLabel('Model name')).toHaveValue('some-model');
+	await expect(page.getByText("OTHER_API_KEY isn't in .env.")).toBeVisible();
+	await page.getByRole('button', { name: 'Test this model' }).click();
 	await expect(page.getByText("The test couldn't finish: No AI model is ready")).toBeVisible();
 
-	await page.getByRole('button', { name: 'Remove other' }).click();
+	await page.getByRole('button', { name: 'Remove this provider' }).click();
 	await page.getByRole('button', { name: 'Save settings' }).click();
 	await expect(page.getByText('Settings saved.')).toBeVisible();
+	await page.reload();
+	await expect(page.getByText('No provider yet')).toBeVisible();
 });
 
 test('a review needs a key', async ({ page }) => {
@@ -221,6 +222,7 @@ test('a request that is not JSON is refused', async ({ request }) => {
 		await request.post('/api/reviews', options),
 		await request.put('/api/settings', options),
 		await request.post('/api/settings/test-model', options),
+		await request.post('/api/settings/models', options),
 		await request.patch('/api/reviews/nope/state', options)
 	]) {
 		expect(response.status()).toBe(400);

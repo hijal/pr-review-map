@@ -1,7 +1,6 @@
-import { GEMINI, isFreeModel, type ReviewEstimate, type Settings } from '@pr-review-map/core';
+import type { ReviewEstimate, Settings } from '@pr-review-map/core';
 import type { Reviewer } from './model.ts';
 import type { PreparedFile } from './prepare-files.ts';
-import { getGeminiCost } from './prices.ts';
 
 const CHARS_PER_TOKEN = 3;
 const INSTRUCTION_TOKENS = 3_000;
@@ -26,26 +25,15 @@ export function estimateReview(input: SizeInput): ReviewEstimate {
 	const readTokens = Math.ceil(chars / CHARS_PER_TOKEN);
 	// Every group, then how they connect, then the map
 	const steps = groups.length + 2;
-	const analyzing = {
-		input: readTokens + steps * INSTRUCTION_TOKENS,
-		output: steps * ANSWER_TOKENS
-	};
-	const verifying = {
-		input: readTokens + groups.length * INSTRUCTION_TOKENS,
-		output: groups.length * ANSWER_TOKENS
-	};
-	const costs = [
-		getCost(analyzer.model, settings, analyzing),
-		getCost(verifier.model, settings, verifying)
-	];
+	const analyzingTokens = readTokens + steps * (INSTRUCTION_TOKENS + ANSWER_TOKENS);
+	const verifyingTokens = readTokens + groups.length * (INSTRUCTION_TOKENS + ANSWER_TOKENS);
 	const countReads = ({ canUseTools }: Reviewer) => (canUseTools ? limits.fileReads : 0);
 	return {
 		files: files.length,
 		lines,
 		requests:
 			steps + (steps - 1) * countReads(analyzer) + groups.length * (1 + countReads(verifier)),
-		tokens: analyzing.input + analyzing.output + verifying.input + verifying.output,
-		cost: costs.reduce((sum, cost) => (sum === null || cost === null ? null : sum + cost), 0),
+		tokens: analyzingTokens + verifyingTokens,
 		isLarge: files.length > limits.largeFiles || lines > limits.largeLines
 	};
 }
@@ -57,17 +45,6 @@ export function needsConfirmation(estimate: ReviewEstimate, { limits }: Settings
 		estimate.requests > limits.requests ||
 		estimate.tokens > limits.tokens
 	);
-}
-
-function getCost(
-	model: Reviewer['model'],
-	settings: Settings,
-	{ input, output }: { input: number; output: number }
-) {
-	if (isFreeModel(model, settings)) {
-		return 0;
-	}
-	return model.provider === GEMINI ? getGeminiCost(model.model, input, output) : null;
 }
 
 // A review that I let continue still stops when it needs far more than expected

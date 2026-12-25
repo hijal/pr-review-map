@@ -13,6 +13,7 @@ import {
 	deleteReview,
 	getReview,
 	openDatabase,
+	saveSettings,
 	type Database
 } from '@pr-review-map/db';
 import { runMigrations } from '@pr-review-map/db/migrations';
@@ -20,6 +21,16 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { reserveForJob, review, runJob } from './run-job.ts';
 import { ModelError } from '@pr-review-map/review';
 import { DEFAULT_SETTINGS } from '@pr-review-map/core';
+
+const ai = {
+	provider: 'my-provider',
+	model: 'm',
+	baseUrl: 'https://ai.example/v1',
+	keyName: 'OTHER_API_KEY',
+	requestsPerMinute: 20,
+	requestsPerDay: 50,
+	allowPrivate: false
+};
 
 let dataDir: string;
 let db: Database;
@@ -37,8 +48,8 @@ beforeEach(() => {
 		base: '',
 		head: '',
 		language: 'en',
-		provider: 'gemini',
-		model: 'm'
+		provider: ai.provider,
+		model: ai.model
 	});
 });
 
@@ -116,7 +127,8 @@ it('asks before a review goes over its limits', async () => {
 });
 
 it('says when the key is missing', async () => {
-	vi.stubEnv('GEMINI_API_KEY', '');
+	vi.stubEnv(ai.keyName, '');
+	saveSettings(db, { ...DEFAULT_SETTINGS, ai });
 	const job = claimJob(db, 'worker');
 	if (!job) {
 		throw new Error('Expected a job');
@@ -126,13 +138,23 @@ it('says when the key is missing', async () => {
 	vi.unstubAllEnvs();
 });
 
+it('does not send a review to another provider than the one it was started with', async () => {
+	vi.stubEnv(ai.keyName, 'key');
+	saveSettings(db, { ...DEFAULT_SETTINGS, ai: { ...ai, provider: 'new-provider' } });
+	const job = claimJob(db, 'worker');
+	if (!job) {
+		throw new Error('Expected a job');
+	}
+	expect(await review(db, job, dataDir)).toEqual({ problem: 'ai-not-set-up', status: 'failed' });
+	vi.unstubAllEnvs();
+});
+
 it('sends no AI request for a review it no longer has', () => {
 	const job = claimJob(db, 'worker');
 	if (!job) {
 		throw new Error('Expected a job');
 	}
-	const reserve = () =>
-		reserveForJob(db, job, { provider: 'gemini', model: 'm' }, DEFAULT_SETTINGS);
+	const reserve = () => reserveForJob(db, job, ai, DEFAULT_SETTINGS);
 	expect(reserve()).toBeUndefined();
 
 	claimJob(db, 'other worker', new Date(Date.now() + 60_000));
