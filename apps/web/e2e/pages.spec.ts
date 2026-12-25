@@ -265,7 +265,7 @@ test('a stopped review can continue', async ({ page }) => {
 test('a stopped review can start again with the new model', async ({ page }) => {
 	const id = addStoppedReview();
 	const button = page.getByRole('button', { name: 'Start a new review with' });
-	setActiveModel('gemini-4-hydrogen');
+	setActiveModel('old-model');
 	await page.goto(`/reviews/${id}`);
 	await expect(page.getByRole('button', { name: 'Continue anyway' })).toBeVisible();
 	await expect(button).toBeHidden();
