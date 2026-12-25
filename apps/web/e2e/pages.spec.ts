@@ -20,6 +20,24 @@ test('home, list, import and settings pages', async ({ page }) => {
 	}
 });
 
+test('the home page animation can be paused', async ({ page }) => {
+	const countRunning = () =>
+		page.evaluate(
+			() =>
+				document
+					.getAnimations()
+					.filter(
+						(item) =>
+							item.playState === 'running' && item.effect?.getTiming().iterations === Infinity
+					).length
+		);
+	await page.goto('/');
+	await page.getByRole('button', { name: 'Pause' }).click();
+	await expect.poll(countRunning).toBe(0);
+	await page.getByRole('button', { name: 'Play' }).click();
+	await expect.poll(countRunning).toBeGreaterThan(0);
+});
+
 test('import error', async ({ page }) => {
 	await page.goto('/import');
 	await page

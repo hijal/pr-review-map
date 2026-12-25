@@ -398,6 +398,10 @@
 	animation: pulse-dot 1.6s ease-in-out infinite;
 }
 
+.animations-paused * {
+	animation-play-state: paused;
+}
+
 progress.usage-meter {
 	appearance: none;
 	overflow: hidden;
