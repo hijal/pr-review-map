@@ -18,10 +18,27 @@
 		files: ReviewResult['files'];
 		findings: ReviewResult['findings'];
 		filesRead: string[];
+		highlightedFile?: string;
+		onhighlightend?: () => void;
+		returnFile?: string;
+		returnOrigin?: 'map' | 'finding';
+		onreturn?: () => void;
 		onread?: (path: string, read: boolean) => void;
 	};
 
-	let { reviewId, pr, files, findings, filesRead, onread }: Props = $props();
+	let {
+		reviewId,
+		pr,
+		files,
+		findings,
+		filesRead,
+		highlightedFile,
+		onhighlightend,
+		returnFile,
+		returnOrigin,
+		onreturn,
+		onread
+	}: Props = $props();
 	const searchId = $props.id();
 	const numberFormat = new Intl.NumberFormat(getLocale());
 
@@ -138,6 +155,14 @@
 				)}
 				read={read.has(file.path)}
 				selected={file.path === selected}
+				highlighted={file.path === highlightedFile}
+				{onhighlightend}
+				returnLabel={file.path === returnFile && returnOrigin
+					? returnOrigin === 'map'
+						? m.back_to_map()
+						: m.back_to_finding()
+					: undefined}
+				{onreturn}
 				onread={onread && ((value: boolean) => onread(file.path, value))}
 				onselect={() =>
 					setReviewParams(reviewId, { file: file.path === selected ? '' : file.path })}

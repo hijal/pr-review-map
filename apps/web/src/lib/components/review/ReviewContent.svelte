@@ -14,7 +14,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { setReviewParams } from '#lib/url-params.ts';
 	import { tick } from 'svelte';
-	import { scrollToElement } from '#lib/smooth-scroll.ts';
+	import { scrollToElement, scrollToY } from '#lib/smooth-scroll.ts';
 
 	// Without a state nothing can be saved, so the review is read-only
 	type Props = { reviewId: string; review: ReviewResult; code: ReviewCode; state?: ReviewState };
@@ -59,7 +59,22 @@
 		return included ? [...others, item] : others;
 	}
 
-	async function showFile(path: string) {
+	type JumpOrigin = 'map' | 'finding';
+	type JumpReturn = {
+		path: string;
+		origin: JumpOrigin;
+		scrollY: number;
+		trigger: HTMLElement | null;
+	};
+
+	let arrivedFile = $state('');
+	let jumpReturn = $state<JumpReturn>();
+
+	async function showFile(path: string, origin: JumpOrigin) {
+		const trigger = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+		const scrollY = window.scrollY;
+		arrivedFile = '';
+		jumpReturn = { path, origin, scrollY, trigger };
 		await setReviewParams(reviewId, { file: path });
 		await tick();
 		const target = document.getElementById(fileButtonId(path));
@@ -67,7 +82,22 @@
 			return;
 		}
 		target.focus({ preventScroll: true });
-		scrollToElement(target);
+		scrollToElement(target, () => {
+			arrivedFile = path;
+		});
+	}
+
+	function returnToOrigin() {
+		if (!jumpReturn) {
+			return;
+		}
+		const { scrollY, trigger } = jumpReturn;
+		jumpReturn = undefined;
+		scrollToY(scrollY, () => {
+			if (trigger?.isConnected) {
+				trigger.focus({ preventScroll: true });
+			}
+		});
 	}
 </script>
 
@@ -82,7 +112,7 @@
 
 <Verdict verdict={review.verdict} totals={review.totals} />
 {#if review.nodes.length > 0}
-	<ReviewMap {reviewId} {review} onselectfile={showFile} />
+	<ReviewMap {reviewId} {review} onselectfile={(path: string) => showFile(path, 'map')} />
 {/if}
 {#if review.tour.length > 0}
 	<Tour {reviewId} {review} />
@@ -95,7 +125,7 @@
 	dropped={review.dropped}
 	{code}
 	dismissed={progress.dismissed}
-	onselectfile={showFile}
+	onselectfile={(path: string) => showFile(path, 'finding')}
 	ondismiss={savedState && dismiss}
 />
 <Security security={review.security} />
@@ -107,6 +137,11 @@
 	files={review.files}
 	findings={review.findings}
 	filesRead={progress.filesRead}
+	highlightedFile={arrivedFile}
+	onhighlightend={() => (arrivedFile = '')}
+	returnFile={jumpReturn?.path}
+	returnOrigin={jumpReturn?.origin}
+	onreturn={returnToOrigin}
 	onread={savedState && markRead}
 />
 {#if savedState}
