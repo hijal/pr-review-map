@@ -300,5 +300,6 @@
 	"copy_finding_name": "{title}-এর মন্তব্য কপি করুন",
 	"copied_short": "কপি হয়েছে।",
 	"open_file_github": "GitHub-এ দেখুন",
-	"open_file_github_name": "GitHub-এ {path} দেখুন"
+	"open_file_github_name": "GitHub-এ {path} দেখুন",
+	"review_read_progress": "{read}/{total} পড়া হয়েছে"
 }
