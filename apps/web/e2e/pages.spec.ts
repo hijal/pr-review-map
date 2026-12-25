@@ -187,3 +187,24 @@ test('the title has room next to the buttons', async ({ page }) => {
 		expect(title?.width).toBeGreaterThan(200);
 	}
 });
+
+test('a failed delete is shown', async ({ page }) => {
+	addUnfinishedReview('failed', 'unexpected');
+	await page.route('**/api/reviews/*', (route) => route.abort());
+	page.on('dialog', (dialog) => dialog.accept());
+	await page.goto('/reviews');
+	await page.getByRole('button', { name: 'Delete Unfinished review' }).first().click();
+	await expect(page.getByRole('alert')).toContainText("The review couldn't be deleted.");
+});
+
+test('a request that is not JSON is refused', async ({ request }) => {
+	const options = { headers: { 'content-type': 'application/json' }, data: Buffer.from('{') };
+	for (const response of [
+		await request.post('/api/reviews', options),
+		await request.put('/api/settings', options),
+		await request.post('/api/settings/test-model', options),
+		await request.patch('/api/reviews/nope/state', options)
+	]) {
+		expect(response.status()).toBe(400);
+	}
+});

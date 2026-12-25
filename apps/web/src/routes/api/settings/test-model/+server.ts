@@ -6,6 +6,7 @@ import { getDatabase } from '#lib/server/database.ts';
 import { HTTP_STATUS } from '#lib/server/http-status.ts';
 import type { ModelTestAnswer } from '#lib/settings-api.ts';
 import type { RequestHandler } from './$types';
+import { readJson } from '#lib/server/read-json.ts';
 
 const answer = (body: ModelTestAnswer) => Response.json(body);
 
@@ -15,7 +16,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			status: HTTP_STATUS.UNSUPPORTED_MEDIA_TYPE
 		});
 	}
-	const input = ModelChoice.safeParse(await request.json());
+	const input = ModelChoice.safeParse(await readJson(request));
 	if (!input.success) {
 		return new Response('Expected a provider and a model', { status: HTTP_STATUS.BAD_REQUEST });
 	}

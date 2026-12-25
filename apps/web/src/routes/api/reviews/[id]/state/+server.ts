@@ -3,6 +3,7 @@ import { updateReviewState } from '@pr-review-map/db';
 import { getDatabase } from '#lib/server/database.ts';
 import { HTTP_STATUS } from '#lib/server/http-status.ts';
 import type { RequestHandler } from './$types';
+import { readJson } from '#lib/server/read-json.ts';
 
 const statusCodes = {
 	updated: HTTP_STATUS.NO_CONTENT,
@@ -11,7 +12,7 @@ const statusCodes = {
 };
 
 export const PATCH: RequestHandler = async ({ params, request }) => {
-	const patch = ReviewStatePatch.safeParse(await request.json());
+	const patch = ReviewStatePatch.safeParse(await readJson(request));
 	if (!patch.success) {
 		return new Response('Invalid review state', { status: HTTP_STATUS.BAD_REQUEST });
 	}

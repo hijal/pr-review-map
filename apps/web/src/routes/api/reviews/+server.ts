@@ -16,6 +16,7 @@ import { HTTP_STATUS } from '#lib/server/http-status.ts';
 import type { RequestHandler } from './$types';
 import { isAiReady } from '#lib/server/ai.ts';
 import { OWNER_GUIDANCE_FILE, PROMPT_VERSION } from '@pr-review-map/review';
+import { readJson } from '#lib/server/read-json.ts';
 
 const fail = (failure: NewReviewFailure, status: number) => Response.json(failure, { status });
 
@@ -25,7 +26,7 @@ export const POST: RequestHandler = async ({ request }) => {
 			status: HTTP_STATUS.UNSUPPORTED_MEDIA_TYPE
 		});
 	}
-	const input = NewReview.safeParse(await request.json());
+	const input = NewReview.safeParse(await readJson(request));
 	const link = input.success ? parsePrLink(input.data.link) : undefined;
 	if (!input.success || !link) {
 		return fail({ reason: 'bad-link' }, HTTP_STATUS.BAD_REQUEST);

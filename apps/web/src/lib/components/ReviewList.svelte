@@ -29,8 +29,13 @@
 		if (!confirm(m.delete_confirm({ title: review.title }))) {
 			return;
 		}
-		const response = await fetch(`/api/reviews/${review.id}`, { method: 'DELETE' });
-		deleteFailed = !response.ok;
+		try {
+			const response = await fetch(`/api/reviews/${review.id}`, { method: 'DELETE' });
+			deleteFailed = !response.ok;
+		} catch {
+			deleteFailed = true;
+			return;
+		}
 		await invalidateAll();
 	}
 	const statusStyles: Record<
