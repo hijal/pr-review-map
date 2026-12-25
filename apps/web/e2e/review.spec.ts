@@ -82,11 +82,14 @@ test('a review can be found and deleted', async ({ page }) => {
 
 test('another finished review can be opened from a review', async ({ page }) => {
 	const id = addReviewWithoutConnections();
-	await page.route('**/api/reviews', (route) => route.fulfill({ json: { id } }));
-	await page.getByRole('searchbox').fill('save-photo');
-	await page.getByRole('button', { name: 'Review again' }).click();
-	await expect(page).toHaveURL(new RegExp(id));
-	await expect(page.getByRole('heading', { name: 'Map' })).toBeVisible();
-	await expect(page.getByRole('searchbox')).toHaveValue('');
-	removeReview(id);
+	try {
+		await page.route('**/api/reviews', (route) => route.fulfill({ json: { id } }));
+		await page.getByRole('searchbox').fill('save-photo');
+		await page.getByRole('button', { name: 'Review again' }).click();
+		await expect(page).toHaveURL(new RegExp(id));
+		await expect(page.getByRole('heading', { name: 'Map' })).toBeVisible();
+		await expect(page.getByRole('searchbox')).toHaveValue('');
+	} finally {
+		removeReview(id);
+	}
 });
