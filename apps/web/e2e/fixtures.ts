@@ -73,7 +73,7 @@ export function addUnfinishedReview(status: ReviewStatus, problem: ReviewProblem
 export function setActiveModel(model: string) {
 	const db = openDatabase(process.env.E2E_DATA_DIR);
 	const ai = {
-		provider: 'gemini',
+		provider: 'my-provider',
 		model,
 		baseUrl: 'https://ai.example/v1',
 		keyName: 'OTHER_API_KEY',
@@ -94,8 +94,8 @@ export function addStoppedReview() {
 		base: '',
 		head: '',
 		language: 'en',
-		provider: 'gemini',
-		model: 'gemini-4-hydrogen'
+		provider: 'my-provider',
+		model: 'old-model'
 	});
 	const job = claimJob(db, 'e2e');
 	if (job?.review.id !== id) {
@@ -149,8 +149,8 @@ export function startRunningReview() {
 		base: '',
 		head: '',
 		language: 'en',
-		provider: 'gemini',
-		model: 'gemini-4-hydrogen'
+		provider: 'my-provider',
+		model: 'old-model'
 	});
 	addedReviews.push(id);
 	const job = claimJob(db, 'e2e');
