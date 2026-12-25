@@ -128,7 +128,7 @@ it('asks before a review goes over its limits', async () => {
 
 it('says when the key is missing', async () => {
 	vi.stubEnv(ai.keyName, '');
-	saveSettings(db, { ...DEFAULT_SETTINGS, ai });
+	saveSettings(db, { ...DEFAULT_SETTINGS, providers: [ai], activeProvider: ai.provider });
 	const job = claimJob(db, 'worker');
 	if (!job) {
 		throw new Error('Expected a job');
@@ -138,9 +138,22 @@ it('says when the key is missing', async () => {
 	vi.unstubAllEnvs();
 });
 
+it('keeps the provider of a review when another one becomes active', async () => {
+	vi.stubEnv(ai.keyName, '');
+	const other = { ...ai, provider: 'other', keyName: 'ACTIVE_API_KEY' };
+	saveSettings(db, { ...DEFAULT_SETTINGS, providers: [other, ai], activeProvider: 'other' });
+	const job = claimJob(db, 'worker');
+	if (!job) {
+		throw new Error('Expected a job');
+	}
+	await expect(review(db, job, dataDir)).rejects.toThrow('OTHER_API_KEY is not set');
+	vi.unstubAllEnvs();
+});
+
 it('does not send a review to another provider than the one it was started with', async () => {
 	vi.stubEnv(ai.keyName, 'key');
-	saveSettings(db, { ...DEFAULT_SETTINGS, ai: { ...ai, provider: 'new-provider' } });
+	const other = { ...ai, provider: 'other' };
+	saveSettings(db, { ...DEFAULT_SETTINGS, providers: [other], activeProvider: 'other' });
 	const job = claimJob(db, 'worker');
 	if (!job) {
 		throw new Error('Expected a job');

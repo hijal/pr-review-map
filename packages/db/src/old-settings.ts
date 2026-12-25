@@ -1,4 +1,4 @@
-import { ModelChoice, type AiSetup } from '@pr-review-map/core';
+import { AiSetup, ModelChoice } from '@pr-review-map/core';
 import { z } from 'zod';
 
 const requestLimits = { requestsPerMinute: z.number(), requestsPerDay: z.number() };
@@ -24,13 +24,21 @@ const OldSettings = z.object({
 
 type OldSettings = z.infer<typeof OldSettings>;
 
+// Settings saved while there was only one provider
+const SingleProviderSettings = z.looseObject({ ai: AiSetup.nullable() });
+
 export function convertOldSettings(value: unknown) {
 	const old = OldSettings.safeParse(value);
-	if (!old.success) {
-		return value;
+	if (old.success) {
+		const { monthlyCostLimit, limits, keepDays } = old.data;
+		return { ...listProvider(getAiSetup(old.data)), monthlyCostLimit, limits, keepDays };
 	}
-	const { monthlyCostLimit, limits, keepDays } = old.data;
-	return { ai: getAiSetup(old.data), monthlyCostLimit, limits, keepDays };
+	const single = SingleProviderSettings.safeParse(value);
+	if (single.success) {
+		const { ai, ...others } = single.data;
+		return { ...listProvider(ai), ...others };
+	}
+	return value;
 }
 
 function getAiSetup(old: OldSettings): AiSetup | null {
@@ -66,4 +74,10 @@ function getAiSetup(old: OldSettings): AiSetup | null {
 	}
 	const { id, ...connection } = other;
 	return { provider: id, model, ...connection };
+}
+
+function listProvider(ai: AiSetup | null) {
+	return ai
+		? { providers: [ai], activeProvider: ai.provider }
+		: { providers: [], activeProvider: null };
 }

@@ -25,26 +25,41 @@ export const AiSetup = z.strictObject({
 
 export type AiSetup = z.infer<typeof AiSetup>;
 
-export const Settings = z.strictObject({
-	ai: AiSetup.nullable(),
-	monthlyCostLimit: z.number().min(0).max(10_000),
-	limits: z.strictObject({
-		largeFiles: wholeNumber,
-		largeLines: wholeNumber,
-		maxFiles: wholeNumber,
-		maxLines: wholeNumber,
-		requests: wholeNumber,
-		fileReads: z.int().min(0).max(50),
-		tokens: wholeNumber,
-		minutes: z.int().min(1).max(240)
-	}),
-	keepDays: z.int().min(1).max(3650).nullable()
-});
+export const Settings = z
+	.strictObject({
+		providers: z.array(AiSetup).max(50),
+		// The provider of new reviews. Null only when there are no providers
+		activeProvider: z.string().nullable(),
+		monthlyCostLimit: z.number().min(0).max(10_000),
+		limits: z.strictObject({
+			largeFiles: wholeNumber,
+			largeLines: wholeNumber,
+			maxFiles: wholeNumber,
+			maxLines: wholeNumber,
+			requests: wholeNumber,
+			fileReads: z.int().min(0).max(50),
+			tokens: wholeNumber,
+			minutes: z.int().min(1).max(240)
+		}),
+		keepDays: z.int().min(1).max(3650).nullable()
+	})
+	.refine(({ providers }) => new Set(providers.map(getName)).size === providers.length, {
+		path: ['providers'],
+		message: 'Two providers have the same name'
+	})
+	.refine(
+		({ providers, activeProvider }) =>
+			activeProvider === null
+				? providers.length === 0
+				: providers.map(getName).includes(activeProvider),
+		{ path: ['activeProvider'], message: 'Expected one of the providers' }
+	);
 
 export type Settings = z.infer<typeof Settings>;
 
 export const DEFAULT_SETTINGS: Settings = {
-	ai: null,
+	providers: [],
+	activeProvider: null,
 	monthlyCostLimit: 8,
 	limits: {
 		largeFiles: 100,
@@ -58,3 +73,11 @@ export const DEFAULT_SETTINGS: Settings = {
 	},
 	keepDays: null
 };
+
+export function getActiveProvider({ providers, activeProvider }: Settings) {
+	return providers.find(({ provider }) => provider === activeProvider);
+}
+
+function getName({ provider }: AiSetup) {
+	return provider;
+}

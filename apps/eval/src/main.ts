@@ -8,7 +8,12 @@ import {
 	parsePrLink,
 	withCollectedChange
 } from '@pr-review-map/collect';
-import type { AiSetup, ModelChoice, ReviewEstimate } from '@pr-review-map/core';
+import {
+	getActiveProvider,
+	type AiSetup,
+	type ModelChoice,
+	type ReviewEstimate
+} from '@pr-review-map/core';
 import {
 	addUsage,
 	canUseTools,
@@ -86,10 +91,11 @@ async function run() {
 	const db = openDatabase(dataDir);
 	runMigrations(db);
 	const settings = getSettings(db);
-	if (!settings.ai) {
+	const active = getActiveProvider(settings);
+	if (!active) {
 		throw new NotApprovedError('Add an AI provider in the settings of the app first');
 	}
-	const ai = { ...settings.ai, model: values.model ?? settings.ai.model };
+	const ai = { ...active, model: values.model ?? active.model };
 	const verifierAi = { ...ai, model: values['verifier-model'] ?? ai.model };
 
 	const token = await findGitHubToken();

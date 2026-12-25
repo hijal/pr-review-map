@@ -11,6 +11,9 @@ export const PUT: RequestHandler = async ({ request }) => {
 		return new Response('Expected a provider with a model', { status: HTTP_STATUS.BAD_REQUEST });
 	}
 	const db = getDatabase();
-	saveSettings(db, { ...getSettings(db), ai: input.data });
+	const ai = input.data;
+	const settings = getSettings(db);
+	const others = settings.providers.filter(({ provider }) => provider !== ai.provider);
+	saveSettings(db, { ...settings, providers: [...others, ai], activeProvider: ai.provider });
 	return new Response(null, { status: HTTP_STATUS.NO_CONTENT });
 };
