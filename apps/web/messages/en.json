@@ -293,5 +293,10 @@
 	"start_no_answer": "The app didn't answer. Check that it is still running, then try again.",
 	"home_headline": "See the whole pull request, not just the diff.",
 	"home_subtitle": "Paste a GitHub PR link to map how files connect, follow a guided tour, and inspect evidence-backed findings before you merge.",
-	"open_pr_github": "Open PR on GitHub"
+	"open_pr_github": "Open PR on GitHub",
+	"copy_finding": "Copy comment",
+	"copy_finding_name": "Copy comment for {title}",
+	"copied_short": "Copied.",
+	"open_file_github": "Open on GitHub",
+	"open_file_github_name": "Open {path} on GitHub"
 }

@@ -9,9 +9,12 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { severityLabels, typeLabels } from '#lib/review-labels.ts';
 	import { getChoice, setReviewParams } from '#lib/url-params.ts';
+	import { githubFilePath } from '#lib/github-link.ts';
 
 	type Props = {
 		reviewId: string;
+		pr: ReviewResult['pr'];
+		files: ReviewResult['files'];
 		findings: ReviewResult['findings'];
 		code: ReviewCode;
 		dismissed: string[];
@@ -19,7 +22,7 @@
 		ondismiss?: (id: string, dismissed: boolean) => void;
 	};
 
-	let { reviewId, findings, code, dismissed, onselectfile, ondismiss }: Props = $props();
+	let { reviewId, pr, files, findings, code, dismissed, onselectfile, ondismiss }: Props = $props();
 
 	const severity = $derived(getChoice('severity', RISKS));
 	const type = $derived(getChoice('type', FINDING_TYPES));
@@ -45,6 +48,16 @@
 		} catch {
 			copyMessage = m.copy_failed();
 		}
+	}
+	const filesByPath = $derived(new Map(files.map((file) => [file.path, file])));
+
+	function getGithubPath(finding: ReviewResult['findings'][number]) {
+		const file = filesByPath.get(finding.path);
+		const isDeleted = file?.status === 'deleted';
+		return githubFilePath(pr, isDeleted ? (file.oldPath ?? finding.path) : finding.path, {
+			line: finding.line,
+			isDeleted
+		});
 	}
 </script>
 
@@ -80,6 +93,7 @@
 				<Finding
 					{finding}
 					code={code.get(finding.id)}
+					githubPath={getGithubPath(finding)}
 					{onselectfile}
 					ondismiss={ondismiss && (() => ondismiss(finding.id, true))}
 				/>

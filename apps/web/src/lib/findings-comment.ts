@@ -5,14 +5,18 @@ import { severityLabels, typeLabels } from '#lib/review-labels.ts';
 type Finding = ReviewResult['findings'][number];
 
 export function formatFindingsComment(findings: Finding[]) {
-	return findings.map(formatFinding).join('\n\n');
+	return findings.map((finding) => formatFinding(finding, false)).join('\n\n');
+}
+
+export function formatFindingComment(finding: Finding) {
+	return formatFinding(finding, finding.line !== null);
 }
 
 export function formatLocation({ path, line }: Finding) {
 	return line === null ? path : `${path}:${line}`;
 }
 
-function formatFinding(finding: Finding) {
+function formatFinding(finding: Finding, useSuggestion: boolean) {
 	const parts = [
 		`### ${severityLabels[finding.severity]()} · ${typeLabels[finding.type]()}: ${finding.title}`,
 		codeSpan(formatLocation(finding)),
@@ -20,7 +24,10 @@ function formatFinding(finding: Finding) {
 		codeBlock(finding.evidence)
 	];
 	if (finding.fix) {
-		parts.push(`**${m.fix_title()}:** ${finding.fix.note}`, codeBlock(finding.fix.after));
+		parts.push(
+			`**${m.fix_title()}:** ${finding.fix.note}`,
+			codeBlock(finding.fix.after, useSuggestion ? 'suggestion' : '')
+		);
 	}
 	return parts.join('\n\n');
 }
@@ -30,9 +37,9 @@ function codeSpan(text: string) {
 	return `${ticks}${text}${ticks}`;
 }
 
-function codeBlock(code: string) {
+function codeBlock(code: string, info = '') {
 	const fence = '`'.repeat(Math.max(3, longestTickRun(code) + 1));
-	return `${fence}\n${code}\n${fence}`;
+	return `${fence}${info}\n${code}\n${fence}`;
 }
 
 function longestTickRun(text: string) {

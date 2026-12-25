@@ -81,6 +81,8 @@
 {/if}
 <Findings
 	{reviewId}
+	pr={review.pr}
+	files={review.files}
 	findings={review.findings}
 	{code}
 	dismissed={progress.dismissed}
@@ -92,6 +94,7 @@
 <Tests tests={review.tests} />
 <Files
 	{reviewId}
+	pr={review.pr}
 	files={review.files}
 	findings={review.findings}
 	filesRead={progress.filesRead}
