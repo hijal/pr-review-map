@@ -7,4 +7,5 @@ export const handle: Handle = ({ event, resolve }) =>
 			html
 				.replace('%paraglide.lang%', baseLocale)
 				.replace('%paraglide.dir%', getTextDirection(baseLocale))
+				.replace('%app.theme%', 'system')
 	});

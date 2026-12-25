@@ -302,5 +302,9 @@
 	"open_file_github": "GitHub-এ দেখুন",
 	"open_file_github_name": "GitHub-এ {path} দেখুন",
 	"review_read_progress": "{read}/{total} পড়া হয়েছে",
-	"export_json": "JSON ডাউনলোড"
+	"export_json": "JSON ডাউনলোড",
+	"theme_system": "সিস্টেম",
+	"theme_light": "লাইট",
+	"theme_dark": "ডার্ক",
+	"theme_switch": "থিম: {current}। {next}-এ বদলান"
 }
