@@ -5,8 +5,9 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
+	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 
-	let { children }: LayoutProps = $props();
+	let { data, children }: LayoutProps = $props();
 
 	const links = [
 		{ href: resolve('/'), label: m.nav_home() },
@@ -28,17 +29,20 @@
 		>
 			<img src={favicon} alt={m.app_name()} class="size-7 shrink-0" />
 		</a>
-		<nav aria-label={m.nav_label()} class="-mb-px flex flex-wrap gap-1">
-			{#each links as link (link.href)}
-				<a
-					href={link.href}
-					aria-current={page.url.pathname === link.href ? 'page' : undefined}
-					class="flex min-h-11 items-center border-b-2 border-transparent px-3 text-sm font-medium text-muted transition-colors hover:border-line-strong hover:text-ink aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink motion-reduce:transition-none"
-				>
-					{link.label}
-				</a>
-			{/each}
-		</nav>
+		<div class="flex flex-wrap items-center gap-1">
+			<nav aria-label={m.nav_label()} class="-mb-px flex flex-wrap gap-1">
+				{#each links as link (link.href)}
+					<a
+						href={link.href}
+						aria-current={page.url.pathname === link.href ? 'page' : undefined}
+						class="flex min-h-11 items-center border-b-2 border-transparent px-3 text-sm font-medium text-muted transition-colors hover:border-line-strong hover:text-ink aria-[current=page]:border-accent aria-[current=page]:font-semibold aria-[current=page]:text-ink motion-reduce:transition-none"
+					>
+						{link.label}
+					</a>
+				{/each}
+			</nav>
+			<ThemeToggle initial={data.theme} />
+		</div>
 	</div>
 </header>
 

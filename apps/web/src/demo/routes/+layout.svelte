@@ -4,6 +4,7 @@
 	import type { Snippet } from 'svelte';
 	import { resolve } from '$app/paths';
 	import { m } from '#lib/paraglide/messages.js';
+	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
 
 	let { children }: { children: Snippet } = $props();
 </script>
@@ -23,12 +24,15 @@
 		>
 			<img src={favicon} alt={m.app_name()} class="size-7 shrink-0" />
 		</a>
-		<a
-			href="https://github.com/hijal/pr-review-map"
-			class="flex min-h-11 items-center px-2 text-sm font-medium text-muted transition-colors hover:text-ink motion-reduce:transition-none"
-		>
-			{m.demo_source()}
-		</a>
+		<div class="flex items-center gap-1">
+			<a
+				href="https://github.com/hijal/pr-review-map"
+				class="flex min-h-11 items-center px-2 text-sm font-medium text-muted transition-colors hover:text-ink motion-reduce:transition-none"
+			>
+				{m.demo_source()}
+			</a>
+			<ThemeToggle />
+		</div>
 	</nav>
 </header>
 

@@ -302,5 +302,9 @@
 	"open_file_github": "Open on GitHub",
 	"open_file_github_name": "Open {path} on GitHub",
 	"review_read_progress": "{read}/{total} read",
-	"export_json": "Export JSON"
+	"export_json": "Export JSON",
+	"theme_system": "System",
+	"theme_light": "Light",
+	"theme_dark": "Dark",
+	"theme_switch": "Theme: {current}. Switch to {next}"
 }
