@@ -301,5 +301,6 @@
 	"copied_short": "Copied.",
 	"open_file_github": "Open on GitHub",
 	"open_file_github_name": "Open {path} on GitHub",
-	"review_read_progress": "{read}/{total} read"
+	"review_read_progress": "{read}/{total} read",
+	"export_json": "Export JSON"
 }
