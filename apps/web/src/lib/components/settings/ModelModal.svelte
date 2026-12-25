@@ -29,7 +29,7 @@
 <dialog
 	{@attach open}
 	aria-labelledby="{id}-title"
-	class="animate-reveal m-auto w-[calc(100%-2rem)] max-w-lg overflow-y-auto rounded-lg border border-line bg-surface text-ink shadow-lg backdrop:bg-black/50"
+	class="animate-reveal m-auto w-[calc(100%-2rem)] max-w-2xl overflow-y-auto rounded-lg border border-line bg-surface text-ink shadow-lg backdrop:bg-black/50"
 	onclose={(event) => onclose(event.currentTarget.returnValue === 'picked' ? picked : model)}
 >
 	<form onsubmit={submit}>
