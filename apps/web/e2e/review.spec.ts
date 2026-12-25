@@ -1,25 +1,22 @@
 import path from 'node:path';
 import {
+	addedReviews,
 	addReviewWithoutConnections,
 	EXAMPLE_FILE,
 	expect,
-	removeReview,
+	resetDatabase,
 	test
 } from './fixtures.ts';
-
-let reviewId: string;
 
 test.beforeEach(async ({ page }) => {
 	await page.goto('/import');
 	await page.getByLabel('Review file').setInputFiles(EXAMPLE_FILE);
 	await page.getByRole('button', { name: 'Import' }).click();
 	await expect(page).toHaveURL(/\/reviews\/[0-9a-f-]{36}$/);
-	reviewId = path.basename(new URL(page.url()).pathname);
+	addedReviews.push(path.basename(new URL(page.url()).pathname));
 });
 
-test.afterEach(() => {
-	removeReview(reviewId);
-});
+test.afterEach(resetDatabase);
 
 test('ticks, dismissals and notes are still there after a reload', async ({ page }) => {
 	await page.getByLabel('Mark src/uploads/save-photo.ts as read').check();
@@ -82,14 +79,10 @@ test('a review can be found and deleted', async ({ page }) => {
 
 test('another finished review can be opened from a review', async ({ page }) => {
 	const id = addReviewWithoutConnections();
-	try {
-		await page.route('**/api/reviews', (route) => route.fulfill({ json: { id } }));
-		await page.getByRole('searchbox').fill('save-photo');
-		await page.getByRole('button', { name: 'Review again' }).click();
-		await expect(page).toHaveURL(new RegExp(id));
-		await expect(page.getByRole('heading', { name: 'Map' })).toBeVisible();
-		await expect(page.getByRole('searchbox')).toHaveValue('');
-	} finally {
-		removeReview(id);
-	}
+	await page.route('**/api/reviews', (route) => route.fulfill({ json: { id } }));
+	await page.getByRole('searchbox').fill('save-photo');
+	await page.getByRole('button', { name: 'Review again' }).click();
+	await expect(page).toHaveURL(new RegExp(id));
+	await expect(page.getByRole('heading', { name: 'Map' })).toBeVisible();
+	await expect(page.getByRole('searchbox')).toHaveValue('');
 });

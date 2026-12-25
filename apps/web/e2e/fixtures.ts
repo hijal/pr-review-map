@@ -1,6 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { ReviewResult, type ReviewProblem, type ReviewStatus } from '@pr-review-map/core';
+import {
+	DEFAULT_SETTINGS,
+	ReviewResult,
+	type ReviewProblem,
+	type ReviewStatus
+} from '@pr-review-map/core';
 import {
 	addReview,
 	claimJob,
@@ -10,7 +15,8 @@ import {
 	openDatabase,
 	saveEstimate,
 	savePrCheck,
-	saveProgress
+	saveProgress,
+	saveSettings
 } from '@pr-review-map/db';
 import { test as base, expect, type Page } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
@@ -20,6 +26,8 @@ export const EXAMPLE_FILE = fileURLToPath(
 );
 
 export const NEWEST_COMMIT = '**/newest';
+
+export const addedReviews: string[] = [];
 
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -58,6 +66,7 @@ export function addUnfinishedReview(status: ReviewStatus, problem: ReviewProblem
 		)
 		.run(id, status, problem);
 	db.$client.close();
+	addedReviews.push(id);
 	return id;
 }
 
@@ -87,25 +96,33 @@ export function addStoppedReview() {
 	});
 	finishJob(db, job, { problem: 'too-large', status: 'paused' });
 	db.$client.close();
+	addedReviews.push(id);
 	return id;
 }
 
-export function removeReview(id: string) {
+// All projects share one database, so a failed test must not leave anything for the next one
+export function resetDatabase() {
 	const db = openDatabase(process.env.E2E_DATA_DIR);
-	deleteReview(db, id);
+	for (const id of addedReviews.splice(0)) {
+		deleteReview(db, id);
+	}
+	saveSettings(db, DEFAULT_SETTINGS);
 	db.$client.close();
 }
 
 export function addOutdatedReview() {
 	const db = openDatabase(process.env.E2E_DATA_DIR);
 	const example = ReviewResult.parse(JSON.parse(readFileSync(EXAMPLE_FILE, 'utf8')));
-	const id = importReview(db, example);
 	const { repo, number } = example.pr;
 	if (number === null) {
 		throw new Error('Expected a pull request number');
 	}
+	// Only a review with an address links to GitHub
+	const url = `https://github.com/${repo}/pull/${number}`;
+	const id = importReview(db, { ...example, pr: { ...example.pr, url } });
 	savePrCheck(db, { repo, number, head: 'f'.repeat(40), etag: null, checkedAt: new Date() });
 	db.$client.close();
+	addedReviews.push(id);
 	return id;
 }
 
@@ -121,6 +138,7 @@ export function startRunningReview() {
 		provider: 'gemini',
 		model: 'gemini-4-hydrogen'
 	});
+	addedReviews.push(id);
 	const job = claimJob(db, 'e2e');
 	if (job?.review.id !== id) {
 		throw new Error('Expected the new job');
@@ -136,6 +154,14 @@ export function startRunningReview() {
 }
 
 export async function checkPage(page: Page) {
+	// Text that is still fading in has too little contrast
+	await page.evaluate(() => {
+		for (const animation of document.getAnimations()) {
+			if (animation.effect?.getTiming().iterations !== Infinity) {
+				animation.finish();
+			}
+		}
+	});
 	const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
 	expect(violations.map(({ id, nodes }) => ({ id, html: nodes.map((n) => n.html) }))).toEqual([]);
 	await expect(page.locator('[style]:not(#svelte-announcer)')).toHaveCount(0);
@@ -151,5 +177,6 @@ export function addReviewWithoutConnections() {
 	const example = ReviewResult.parse(JSON.parse(readFileSync(EXAMPLE_FILE, 'utf8')));
 	const id = importReview(db, { ...example, edges: [] });
 	db.$client.close();
+	addedReviews.push(id);
 	return id;
 }
