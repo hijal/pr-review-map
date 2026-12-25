@@ -11,8 +11,7 @@
 	import { getLocale, isLocale, setLocale } from '#lib/paraglide/runtime.js';
 	import type { PageProps } from './$types';
 	import Icon from '#lib/components/Icon.svelte';
-	import AiProvider from '#lib/components/settings/AiProvider.svelte';
-	import { getActiveProvider } from '@pr-review-map/core';
+	import AiProviders from '#lib/components/settings/AiProviders.svelte';
 
 	const LANGUAGES = [
 		{ value: 'en', label: 'English' },
@@ -21,8 +20,12 @@
 
 	let { data }: PageProps = $props();
 
-	const settings = $state(untrack(() => structuredClone(data.settings)));
-	let ai = $state(untrack(() => getActiveProvider(settings) ?? null));
+	const settings = $state(
+		untrack(() => {
+			const { monthlyCostLimit, limits, keepDays } = data.settings;
+			return { monthlyCostLimit, limits: { ...limits }, keepDays };
+		})
+	);
 	let saving = $state(false);
 	let saved = $state(false);
 	let problem = $state('');
@@ -42,11 +45,7 @@
 			const response = await fetch('/api/settings', {
 				method: 'PUT',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({
-					...settings,
-					providers: ai ? [ai] : [],
-					activeProvider: ai ? ai.provider : null
-				})
+				body: JSON.stringify(settings)
 			});
 			if (response.ok) {
 				saved = true;
@@ -66,6 +65,7 @@
 		{ id: 'usage', label: m.usage_title },
 		{ id: 'ai-provider', label: m.ai_title },
 		{ id: 'limits', label: m.limits_title },
+		{ id: 'cost', label: m.cost_title },
 		{ id: 'keep', label: m.keep_title }
 	];
 </script>
@@ -127,15 +127,15 @@
 			resetsAt={data.usageResetsAt}
 		/>
 
-		<form class="space-y-6" onsubmit={save}>
-			<AiProvider
-				sectionId="ai-provider"
-				spaced={false}
-				bind:ai
-				bind:monthlyCostLimit={settings.monthlyCostLimit}
-				testRequests={data.testRequests}
-			/>
+		<AiProviders
+			sectionId="ai-provider"
+			spaced={false}
+			providers={data.settings.providers}
+			activeProvider={data.settings.activeProvider}
+			testRequests={data.testRequests}
+		/>
 
+		<form class="space-y-6" onsubmit={save}>
 			<Panel
 				title={m.limits_title()}
 				description={m.limits_help()}
@@ -170,6 +170,18 @@
 					/>
 					<NumberField label={m.limit_max_files()} required bind:value={settings.limits.maxFiles} />
 					<NumberField label={m.limit_max_lines()} required bind:value={settings.limits.maxLines} />
+				</div>
+			</Panel>
+
+			<Panel title={m.cost_title()} sectionId="cost" spaced={false}>
+				<div class="max-w-xs">
+					<NumberField
+						label={m.cost_limit()}
+						min="0"
+						step="0.01"
+						required
+						bind:value={settings.monthlyCostLimit}
+					/>
 				</div>
 			</Panel>
 

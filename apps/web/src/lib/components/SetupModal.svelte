@@ -7,10 +7,11 @@
 	import ProviderFields from '#lib/components/settings/ProviderFields.svelte';
 	import TextField from '#lib/components/settings/TextField.svelte';
 	import { m } from '#lib/paraglide/messages.js';
+	import { HTTP_STATUS } from '@pr-review-map/core';
 
-	type Props = { onclose: (isSaved: boolean) => void };
+	type Props = { saveLabel: string; onclose: (isSaved: boolean) => void };
 
-	let { onclose }: Props = $props();
+	let { saveLabel, onclose }: Props = $props();
 	const id = $props.id();
 
 	const ai = $state({ ...NEW_AI_SETUP });
@@ -46,14 +47,14 @@
 	async function save() {
 		try {
 			const response = await fetch('/api/settings/ai', {
-				method: 'PUT',
+				method: 'POST',
 				headers: { 'content-type': 'application/json' },
 				body: JSON.stringify(ai)
 			});
 			if (response.ok) {
 				dialog.close('saved');
 			} else {
-				problem = m.ai_invalid();
+				problem = response.status === HTTP_STATUS.CONFLICT ? m.ai_name_taken() : m.ai_invalid();
 			}
 		} catch {
 			problem = m.settings_failed();
@@ -114,7 +115,7 @@
 				{#if step === 'provider'}
 					{busy ? m.model_loading() : m.setup_next()}
 				{:else}
-					{m.setup_save()}
+					{saveLabel}
 				{/if}
 			</Button>
 		</div>

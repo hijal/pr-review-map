@@ -2,7 +2,7 @@
 	import Button from '#lib/components/Button.svelte';
 	import Panel from '#lib/components/Panel.svelte';
 	import { m } from '#lib/paraglide/messages.js';
-	import type { ConnectionChecks } from '#lib/settings-api.ts';
+	import type { ConnectionChecks, ProviderCheck } from '#lib/settings-api.ts';
 
 	type Props = { sectionId?: string; spaced?: boolean };
 	type Tone = 'ok' | 'warn' | 'bad';
@@ -40,7 +40,9 @@
 				result: found(checks.worker),
 				tone: checks.worker ? 'ok' : 'bad'
 			},
-			getAiRow(checks.ai)
+			...(checks.providers.length > 0
+				? checks.providers.map(getProviderRow)
+				: [{ label: m.ai_title(), result: m.ai_none(), tone: 'warn' as const }])
 		];
 	});
 
@@ -60,20 +62,21 @@
 		}
 	}
 
-	function getAiRow(ai: ConnectionChecks['ai']): { label: string; result: string; tone: Tone } {
-		if (!ai) {
-			return { label: m.ai_title(), result: m.ai_none(), tone: 'warn' };
-		}
-		const labels: Record<typeof ai.result, () => string> = {
+	function getProviderRow({ provider, keyName, result }: ProviderCheck): {
+		label: string;
+		result: string;
+		tone: Tone;
+	} {
+		const labels: Record<typeof result, () => string> = {
 			works: m.check_works,
-			'missing-key': () => m.key_missing({ name: ai.keyName }),
+			'missing-key': () => m.key_missing({ name: keyName }),
 			refused: m.check_refused,
 			failed: m.check_unreachable
 		};
 		return {
-			label: m.check_key({ provider: ai.provider }),
-			result: labels[ai.result](),
-			tone: ai.result === 'works' ? 'ok' : 'bad'
+			label: m.check_key({ provider }),
+			result: labels[result](),
+			tone: result === 'works' ? 'ok' : 'bad'
 		};
 	}
 </script>

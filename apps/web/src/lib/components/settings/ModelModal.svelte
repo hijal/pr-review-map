@@ -18,10 +18,8 @@
 		dialog.showModal();
 	}
 
-	// The settings form is around this one, and would save everything
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
-		event.stopPropagation();
 		dialog.close('picked');
 	}
 </script>

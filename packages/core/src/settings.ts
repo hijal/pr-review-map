@@ -25,24 +25,29 @@ export const AiSetup = z.strictObject({
 
 export type AiSetup = z.infer<typeof AiSetup>;
 
-export const Settings = z
-	.strictObject({
-		providers: z.array(AiSetup).max(50),
-		// The provider of new reviews. Null only when there are no providers
-		activeProvider: z.string().nullable(),
-		monthlyCostLimit: z.number().min(0).max(10_000),
-		limits: z.strictObject({
-			largeFiles: wholeNumber,
-			largeLines: wholeNumber,
-			maxFiles: wholeNumber,
-			maxLines: wholeNumber,
-			requests: wholeNumber,
-			fileReads: z.int().min(0).max(50),
-			tokens: wholeNumber,
-			minutes: z.int().min(1).max(240)
-		}),
-		keepDays: z.int().min(1).max(3650).nullable()
-	})
+// The settings that are saved together. Every provider is saved on its own
+export const GeneralSettings = z.strictObject({
+	monthlyCostLimit: z.number().min(0).max(10_000),
+	limits: z.strictObject({
+		largeFiles: wholeNumber,
+		largeLines: wholeNumber,
+		maxFiles: wholeNumber,
+		maxLines: wholeNumber,
+		requests: wholeNumber,
+		fileReads: z.int().min(0).max(50),
+		tokens: wholeNumber,
+		minutes: z.int().min(1).max(240)
+	}),
+	keepDays: z.int().min(1).max(3650).nullable()
+});
+
+export type GeneralSettings = z.infer<typeof GeneralSettings>;
+
+export const Settings = GeneralSettings.extend({
+	providers: z.array(AiSetup).max(50),
+	// The provider of new reviews. Null only when there are no providers
+	activeProvider: z.string().nullable()
+})
 	.refine(({ providers }) => new Set(providers.map(getName)).size === providers.length, {
 		path: ['providers'],
 		message: 'Two providers have the same name'
@@ -81,3 +86,6 @@ export function getActiveProvider({ providers, activeProvider }: Settings) {
 function getName({ provider }: AiSetup) {
 	return provider;
 }
+
+// The change to PATCH: which provider new reviews use
+export const ActiveProvider = z.strictObject({ activeProvider: AiSetup.shape.provider });

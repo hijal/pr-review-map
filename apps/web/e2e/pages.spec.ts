@@ -120,40 +120,78 @@ const models = [
 	{ name: 'maker-b/two', isFree: true }
 ];
 
-test('settings are saved and checked', async ({ page }) => {
-	await page.goto('/settings');
+async function addProvider(page: Page, name: string) {
 	await page.getByRole('button', { name: 'Add a provider' }).click();
-	await page.getByLabel('Short name').fill('other');
-	await page.getByLabel('Base URL').fill('https://ai.example/v1');
-	await page.getByLabel('Key variable in .env').fill('OTHER_API_KEY');
-	await page.getByLabel('Model name').fill('some-model');
-	await page.getByRole('button', { name: 'Save settings' }).click();
-	await expect(page.getByText('Settings saved.')).toBeVisible();
-	await checkPage(page);
+	const modal = page.getByRole('dialog', { name: 'Add your AI provider' });
+	await modal.getByLabel('Short name').fill(name);
+	await modal.getByLabel('Base URL').fill('https://ai.example/v1');
+	await modal.getByLabel('Key variable in .env').fill('OTHER_API_KEY');
+	await modal.getByRole('button', { name: 'Next' }).click();
+	const list = page.getByRole('dialog', { name: 'Choose a model' });
+	await list.getByText('one', { exact: true }).click();
+	await list.getByRole('button', { name: 'Save provider' }).click();
+	return list;
+}
 
-	await page.reload();
-	await expect(page.getByLabel('Model name')).toHaveValue('some-model');
-	await expect(page.getByText("OTHER_API_KEY isn't in .env.")).toBeVisible();
-	await page.getByRole('button', { name: 'Test this model' }).click();
-	await expect(page.getByText("The test couldn't finish: No AI model is ready")).toBeVisible();
-
+test('providers can be added, switched, edited and removed', async ({ page }) => {
 	await page.route('**/api/settings/models', (route) =>
 		route.fulfill({ json: { ok: true, models } })
 	);
-	await page.getByRole('button', { name: 'Load models' }).click();
+	await page.goto('/settings');
+	await expect(await addProvider(page, 'first')).toBeHidden();
+	await expect(await addProvider(page, 'second')).toBeHidden();
+	const providers = page.getByRole('region', { name: 'AI providers' }).getByRole('listitem');
+	await expect(providers).toHaveCount(2);
+	await expect(providers.filter({ hasText: 'Active' })).toContainText('first');
+	await checkPage(page);
+
+	const taken = await addProvider(page, 'second');
+	await expect(taken.getByRole('alert')).toContainText('already have a provider with this name');
+	await taken.getByRole('button', { name: 'Cancel' }).click();
+
+	await expect(page.getByRole('button', { name: 'Remove first' })).toBeDisabled();
+	await page.getByRole('button', { name: 'Use this: second' }).click();
+	await expect(providers.filter({ hasText: 'Active' })).toContainText('second');
+	await page.getByRole('button', { name: 'Remove first' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
+	await expect(providers).toHaveCount(1);
+
+	await page.getByRole('button', { name: 'Edit second' }).click();
+	const editor = page.getByRole('dialog', { name: 'Edit second' });
+	await editor.getByRole('button', { name: 'Test this model' }).click();
+	await expect(editor.getByText("The test couldn't finish: No AI model is ready")).toBeVisible();
+	await checkPage(page);
+	await editor.getByRole('button', { name: 'Model name' }).click();
 	const list = page.getByRole('dialog', { name: 'Choose a model' });
 	await list.getByRole('button', { name: 'Free' }).click();
 	await expect(list.getByRole('radio')).toHaveCount(1);
 	await list.getByText('two', { exact: true }).click();
-	await checkPage(page);
 	await list.getByRole('button', { name: 'Use this model' }).click();
-	await expect(page.getByRole('button', { name: 'Model name' })).toContainText('maker-b/two');
+	await expect(editor.getByRole('button', { name: 'Model name' })).toContainText('maker-b/two');
+	await editor.getByRole('button', { name: 'Save provider' }).click();
+	await expect(editor).toBeHidden();
 
-	await page.getByRole('button', { name: 'Remove this provider' }).click();
+	await page.reload();
+	await expect(providers).toContainText('maker-b/two');
+	await page.getByRole('button', { name: 'Check connections' }).click();
+	await expect(page.getByText("OTHER_API_KEY isn't in .env.")).toBeVisible();
+	await page.getByRole('button', { name: 'Remove second' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).click();
+	await expect(page.getByText('No provider yet').first()).toBeVisible();
+});
+
+test('other settings are saved without changing the providers', async ({ page }) => {
+	await page.route('**/api/settings/models', (route) =>
+		route.fulfill({ json: { ok: true, models } })
+	);
+	await page.goto('/settings');
+	await expect(await addProvider(page, 'first')).toBeHidden();
+	await page.getByLabel('Cost limit per month, in dollars').fill('3');
 	await page.getByRole('button', { name: 'Save settings' }).click();
 	await expect(page.getByText('Settings saved.')).toBeVisible();
 	await page.reload();
-	await expect(page.getByText('No provider yet')).toBeVisible();
+	await expect(page.getByLabel('Cost limit per month, in dollars')).toHaveValue('3');
+	await expect(page.getByRole('button', { name: 'Edit first' })).toBeVisible();
 });
 
 test('the first review asks for a provider and a model', async ({ page }) => {
@@ -264,7 +302,9 @@ test('a request that is not JSON is refused', async ({ request }) => {
 		await request.put('/api/settings', options),
 		await request.post('/api/settings/test-model', options),
 		await request.post('/api/settings/models', options),
-		await request.put('/api/settings/ai', options),
+		await request.post('/api/settings/ai', options),
+		await request.patch('/api/settings/ai', options),
+		await request.put('/api/settings/ai/nope', options),
 		await request.patch('/api/reviews/nope/state', options)
 	]) {
 		expect(response.status()).toBe(400);
