@@ -306,5 +306,7 @@
 	"theme_system": "সিস্টেম",
 	"theme_light": "লাইট",
 	"theme_dark": "ডার্ক",
-	"theme_switch": "থিম: {current}। {next}-এ বদলান"
+	"theme_switch": "থিম: {current}। {next}-এ বদলান",
+	"back_to_map": "ম্যাপে ফিরুন",
+	"back_to_finding": "সমস্যায় ফিরুন"
 }

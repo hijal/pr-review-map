@@ -181,9 +181,8 @@
 }
 
 @keyframes file-focus {
-	0%,
-	50% {
-		background-color: color-mix(in srgb, var(--color-accent-bg) 75%, var(--color-surface));
+	0% {
+		background-color: color-mix(in srgb, var(--color-accent-bg) 80%, var(--color-surface));
 	}
 	100% {
 		background-color: color-mix(in srgb, var(--color-subtle) 50%, transparent);
@@ -380,7 +379,7 @@
 }
 
 .animate-file-focus {
-	animation: file-focus 1800ms ease-out;
+	animation: file-focus 1400ms ease-out;
 }
 
 .animate-enter {
