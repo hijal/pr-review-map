@@ -1,0 +1,4 @@
+unset $(git rev-parse --local-env-vars)
+pnpm typecheck
+pnpm test
+pnpm lint
