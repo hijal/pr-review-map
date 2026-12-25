@@ -6,6 +6,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import Icon from '#lib/components/Icon.svelte';
+	import SetupModal from '#lib/components/SetupModal.svelte';
 
 	type Props = { pullRequest?: string; label?: string; isRepeat?: boolean };
 
@@ -18,6 +19,7 @@
 	let starting = $state(false);
 	let problem = $state('');
 	let privateProvider = $state('');
+	let isSettingUp = $state(false);
 
 	function submit(event: SubmitEvent) {
 		event.preventDefault();
@@ -39,6 +41,10 @@
 				await goto(resolve('/reviews/[id]', review));
 			} else {
 				const failure = (await response.json()) as NewReviewFailure;
+				if (failure.reason === 'ai-not-set-up') {
+					isSettingUp = true;
+					return;
+				}
 				problem = describe(failure);
 				privateProvider = failure.provider ?? '';
 			}
@@ -49,7 +55,7 @@
 		}
 	}
 
-	function describe({ reason, resetsAt, provider }: NewReviewFailure) {
+	function describe({ reason, resetsAt, provider, keyName }: NewReviewFailure) {
 		if (reason === 'bad-link') {
 			return m.start_bad_link();
 		}
@@ -60,8 +66,8 @@
 			const time = new Date(resetsAt).toLocaleTimeString(getLocale(), { timeStyle: 'short' });
 			return m.github_limit_until({ time });
 		}
-		if (reason === 'ai-not-set-up') {
-			return m.start_no_ai_short();
+		if (reason === 'missing-key' && keyName) {
+			return m.key_missing({ name: keyName });
 		}
 		if (reason === 'private-not-allowed') {
 			return m.start_private_blocked();
@@ -76,6 +82,13 @@
 			return m.start_failed();
 		}
 		return m.start_github_error();
+	}
+
+	function finishSetup(isSaved: boolean) {
+		isSettingUp = false;
+		if (isSaved) {
+			void start(false);
+		}
 	}
 </script>
 
@@ -126,3 +139,7 @@
 		</div>
 	{/if}
 </form>
+
+{#if isSettingUp}
+	<SetupModal onclose={finishSetup} />
+{/if}

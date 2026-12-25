@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { HTTP_STATUS, type AiSetup } from '@pr-review-map/core';
-	import type { ModelList, ModelTest } from '@pr-review-map/review';
+	import type { ModelTest } from '@pr-review-map/review';
 	import { onMount } from 'svelte';
 	import Button from '#lib/components/Button.svelte';
 	import Panel from '#lib/components/Panel.svelte';
@@ -11,6 +11,10 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { problemNotices } from '#lib/problem-notices.ts';
 	import type { ModelTestAnswer } from '#lib/settings-api.ts';
+	import { loadModels, NEW_AI_SETUP, type LoadedModels } from '#lib/ai-setup.ts';
+	import ProviderFields from '#lib/components/settings/ProviderFields.svelte';
+	import Icon from '#lib/components/Icon.svelte';
+	import ModelModal from '#lib/components/settings/ModelModal.svelte';
 
 	type Props = {
 		sectionId?: string;
@@ -36,29 +40,23 @@
 		{ key: 'language', label: m.test_language }
 	];
 
-	let list = $state<ModelList>();
-	let listProblem = $state('');
+	let list = $state<LoadedModels>();
 	let loading = $state(false);
+	let isPicking = $state(false);
 	let testing = $state(false);
 	let test = $state<ModelTest>();
 	let problem = $state('');
 
+	const models = $derived(list && 'models' in list ? list.models : []);
+
 	onMount(() => {
 		if (ai) {
-			void loadModels(ai);
+			void load(ai);
 		}
 	});
 
 	function add() {
-		ai = {
-			provider: '',
-			model: '',
-			baseUrl: '',
-			keyName: '',
-			requestsPerMinute: 20,
-			requestsPerDay: 50,
-			allowPrivate: false
-		};
+		ai = { ...NEW_AI_SETUP };
 	}
 
 	function remove() {
@@ -68,40 +66,14 @@
 
 	function clearModels() {
 		list = undefined;
-		listProblem = '';
 		clearTest();
 	}
 
-	async function loadModels({ baseUrl, keyName }: AiSetup) {
+	async function load(setup: AiSetup) {
 		clearModels();
 		loading = true;
-		try {
-			const response = await fetch('/api/settings/models', {
-				method: 'POST',
-				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify({ baseUrl, keyName })
-			});
-			if (response.status === HTTP_STATUS.BAD_REQUEST) {
-				listProblem = m.ai_invalid();
-				return;
-			}
-			if (!response.ok) {
-				throw new Error(`The app answered ${response.status}`);
-			}
-			list = (await response.json()) as ModelList;
-			if (!list.ok) {
-				const problems: Record<typeof list.reason, () => string> = {
-					'missing-key': () => m.key_missing({ name: keyName }),
-					refused: m.model_list_refused,
-					failed: m.model_list_failed
-				};
-				listProblem = problems[list.reason]();
-			}
-		} catch {
-			listProblem = m.model_list_failed();
-		} finally {
-			loading = false;
-		}
+		list = await loadModels(setup);
+		loading = false;
 	}
 
 	function clearTest() {
@@ -156,38 +128,31 @@
 		}
 		return passed ? m.test_yes() : m.test_no();
 	}
+
+	async function loadAndPick(setup: AiSetup) {
+		await load(setup);
+		isPicking = models.length > 0;
+	}
+
+	function finishPicking(setup: AiSetup, model: string) {
+		isPicking = false;
+		if (model !== setup.model) {
+			setup.model = model;
+			clearTest();
+		}
+	}
 </script>
 
 <Panel title={m.ai_title()} description={m.ai_help()} {sectionId} {spaced}>
 	{#if ai}
 		{const setup = $derived(ai)}
 		<div class="grid gap-4 sm:grid-cols-2">
-			<TextField
-				label={m.ai_name()}
-				pattern="[a-z0-9][a-z0-9\-]*"
-				maxlength={50}
-				bind:value={ai.provider}
-			/>
-			<TextField
-				label={m.ai_url()}
-				type="url"
-				pattern="https://.+"
-				maxlength={500}
-				bind:value={ai.baseUrl}
-				oninput={clearModels}
-			/>
-			<TextField
-				label={m.ai_key()}
-				pattern="[A-Z][A-Z0-9_]*_API_KEY"
-				maxlength={99}
-				bind:value={ai.keyName}
-				oninput={clearModels}
-			/>
+			<ProviderFields bind:ai onconnectionchange={clearModels} />
 			<div class="flex items-end">
 				<Button
 					type="button"
 					disabled={loading || !ai.baseUrl.trim() || !ai.keyName.trim()}
-					onclick={() => loadModels(setup)}
+					onclick={() => loadAndPick(setup)}
 				>
 					{loading ? m.model_loading() : m.model_load()}
 				</Button>
@@ -195,30 +160,40 @@
 		</div>
 		<p class="mt-2.5 text-xs text-muted">{m.ai_hint()}</p>
 		<div role="status">
-			{#if listProblem}
+			{#if list && 'problem' in list}
 				<p class="animate-reveal mt-2 text-sm font-medium wrap-anywhere text-accent">
-					{listProblem}
+					{list.problem}
 				</p>
-			{:else if list?.ok}
+			{:else if list}
 				<p class="mt-2 text-sm text-muted">{m.model_found({ count: list.models.length })}</p>
 			{/if}
 		</div>
 
 		<div class="mt-4 flex flex-wrap items-end gap-3">
 			<div class="min-w-0 flex-1 basis-56">
-				<TextField
-					label={m.model_name()}
-					maxlength={200}
-					list="{id}-models"
-					bind:value={ai.model}
-					oninput={clearTest}
-				/>
+				{#if models.length === 0}
+					<TextField
+						label={m.model_name()}
+						maxlength={200}
+						bind:value={ai.model}
+						oninput={clearTest}
+					/>
+				{:else}
+					<span id="{id}-label" class="mb-1.5 block text-sm font-medium text-ink">
+						{m.model_name()}
+					</span>
+					<button
+						type="button"
+						aria-labelledby="{id}-label {id}-model"
+						aria-haspopup="dialog"
+						onclick={() => (isPicking = true)}
+						class="flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-md border border-line bg-surface px-3 py-2 text-left text-sm text-ink shadow-2xs transition-colors duration-150 hover:border-line-strong motion-reduce:transition-none"
+					>
+						<span id="{id}-model" class="min-w-0 wrap-anywhere">{ai.model || m.setup_model()}</span>
+						<Icon name="chevron-right" class="size-4 shrink-0 text-muted" />
+					</button>
+				{/if}
 			</div>
-			<datalist id="{id}-models">
-				{#each list?.ok ? list.models : [] as model (model)}
-					<option value={model}></option>
-				{/each}
-			</datalist>
 			<Button type="button" disabled={testing || !ai.model.trim()} onclick={runTest}>
 				{m.model_test()}
 			</Button>
@@ -279,6 +254,13 @@
 		<div class="mt-4">
 			<Button type="button" variant="danger" onclick={remove}>{m.ai_remove()}</Button>
 		</div>
+		{#if isPicking}
+			<ModelModal
+				{models}
+				model={ai.model}
+				onclose={(model: string) => finishPicking(setup, model)}
+			/>
+		{/if}
 	{:else}
 		<p class="mb-3 text-sm text-muted">{m.ai_none()}</p>
 		<Button type="button" onclick={add}>{m.ai_add()}</Button>

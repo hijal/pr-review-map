@@ -18,8 +18,10 @@ export type NewReviewFailure = {
 		| 'github-unreachable'
 		| 'too-large'
 		| 'ai-not-set-up'
+		| 'missing-key'
 		| 'private-not-allowed'
 		| 'confirm-private';
 	resetsAt?: string;
 	provider?: string;
+	keyName?: string;
 };

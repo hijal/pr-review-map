@@ -112,20 +112,6 @@
 				</li>
 			</ul>
 
-			{#if !data.aiReady}
-				<div
-					class="mt-5 flex items-start gap-2.5 rounded-md border border-attention-line bg-attention-bg px-4 py-3 text-sm text-ink"
-				>
-					<Icon name="alert" class="mt-0.5 size-4 shrink-0 text-attention" />
-					<p class="min-w-0">
-						{m.start_no_ai()}
-						<a href={resolve('/settings')} class="font-semibold text-link underline">
-							{m.start_open_settings()}
-						</a>
-					</p>
-				</div>
-			{/if}
-
 			<StartReview />
 		</div>
 

@@ -1,5 +1,6 @@
-import type { Settings } from '@pr-review-map/core';
+import type { AiSetup } from '@pr-review-map/core';
+import { readEnvironment } from '@pr-review-map/review';
 
-export function isAiReady({ ai }: Settings) {
-	return ai !== null && Boolean(process.env[ai.keyName]);
+export function hasKey({ keyName }: AiSetup) {
+	return Boolean(readEnvironment()[keyName]);
 }
