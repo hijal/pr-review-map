@@ -12,7 +12,7 @@ const finding = z.object({
 	title: requiredText,
 	detail: text,
 	path: text,
-	line: z.number().nullable(),
+	line: z.number().refine(Number.isInteger, 'Must be a whole number').nullable(),
 	evidence: requiredText,
 	fix: z.object({ before: text, after: text, note: text }).nullable()
 });

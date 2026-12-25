@@ -119,7 +119,8 @@ function toError({ status, headers, body }: HttpAnswer) {
 			const retryAt = nextPacificMidnight(new Date());
 			return new ModelError('limit-reached', message, { retryAt, isReset: true });
 		}
-		const waitMs = Number(headers.get('retry-after') ?? 60) * 1000;
+		const waitSeconds = Number(headers.get('retry-after'));
+		const waitMs = waitSeconds > 0 ? waitSeconds * 1000 : 60_000;
 		return new ModelError('limit-reached', message, { retryAt: new Date(Date.now() + waitMs) });
 	}
 	if (status === HTTP_STATUS.UNAUTHORIZED || code === 'permission_denied') {

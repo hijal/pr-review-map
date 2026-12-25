@@ -143,9 +143,9 @@ function toError(
 	if (status === HTTP_STATUS.TOO_MANY_REQUESTS) {
 		return toLimitError(message, headers, source, waitMs);
 	}
-	if (error?.metadata?.resets_at) {
-		const retryAt = new Date(error.metadata.resets_at);
-		return new ModelError('limit-reached', message, { retryAt, isReset: true });
+	const resetsAt = Date.parse(error?.metadata?.resets_at ?? '');
+	if (resetsAt > Date.now()) {
+		return new ModelError('limit-reached', message, { retryAt: new Date(resetsAt), isReset: true });
 	}
 	if (status === HTTP_STATUS.PAYMENT_REQUIRED || source?.startsWith('openrouter_')) {
 		return new ModelError('no-credit', message);
