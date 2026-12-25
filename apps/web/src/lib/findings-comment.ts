@@ -9,7 +9,7 @@ export function formatFindingsComment(findings: Finding[]) {
 }
 
 export function formatFindingComment(finding: Finding) {
-	return formatFinding(finding, finding.line !== null);
+	return formatFinding(finding, canSuggest(finding));
 }
 
 export function formatLocation({ path, line }: Finding) {
@@ -44,4 +44,10 @@ function codeBlock(code: string, info = '') {
 
 function longestTickRun(text: string) {
 	return Math.max(0, ...Array.from(text.matchAll(/`+/g), ([run]) => run.length));
+}
+
+// GitHub replaces only the line with the comment, so the fix must be about exactly that line
+function canSuggest({ line, evidence, fix }: Finding) {
+	const code = evidence.trim();
+	return line !== null && !code.includes('\n') && fix?.before.trim() === code;
 }
