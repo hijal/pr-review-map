@@ -5,7 +5,13 @@ import { DEFAULT_SETTINGS } from '@pr-review-map/core';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { openDatabase, type Database } from './client.ts';
 import { runMigrations } from './migrations.ts';
-import { addUsage, getMonthlyCost, listUsageToday, reserveRequest } from './usage.ts';
+import {
+	addUsage,
+	getMonthlyCost,
+	hasUnknownCost,
+	listUsageToday,
+	reserveRequest
+} from './usage.ts';
 
 const start = new Date('2026-01-31T12:00:00Z');
 const after = (seconds: number) => new Date(start.getTime() + seconds * 1000);
@@ -67,4 +73,15 @@ it('adds up the day', () => {
 	addUsage(db, gemini, { tokens: 10, cost: 0.5 }, { now: start });
 	reserveRequest(db, gemini, settings, { now: after(1) });
 	expect(listUsageToday(db, start)).toEqual([{ ...gemini, requests: 2, tokens: 10, cost: 0.5 }]);
+});
+
+it('does not call an unknown cost zero', () => {
+	const other = { provider: 'my-provider', model: 'some-model' };
+	addUsage(db, free, { tokens: 10, cost: 0 }, { now: start });
+	expect(listUsageToday(db, start)).toMatchObject([{ ...free, cost: 0 }]);
+	expect(hasUnknownCost(db, start)).toBe(false);
+
+	addUsage(db, other, { tokens: 10, cost: 0 }, { now: after(86_400) });
+	expect(listUsageToday(db, after(86_400))).toMatchObject([{ ...other, cost: null }]);
+	expect(hasUnknownCost(db, after(86_400))).toBe(true);
 });

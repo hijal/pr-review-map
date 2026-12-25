@@ -1,4 +1,4 @@
-import { getMonthlyCost, getSettings, listUsageToday } from '@pr-review-map/db';
+import { getMonthlyCost, getSettings, hasUnknownCost, listUsageToday } from '@pr-review-map/db';
 import { MAX_TEST_REQUESTS, PRICED_GEMINI_MODELS } from '@pr-review-map/review';
 import { getDatabase } from '#lib/server/database.ts';
 import type { PageServerLoad } from './$types';
@@ -10,6 +10,7 @@ export const load: PageServerLoad = () => {
 		settings: getSettings(db),
 		usageToday: listUsageToday(db, now),
 		monthlyCost: getMonthlyCost(db, now),
+		hasUnknownCost: hasUnknownCost(db, now),
 		usageResetsAt: new Date(
 			Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1)
 		),

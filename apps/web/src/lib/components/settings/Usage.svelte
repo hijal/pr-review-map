@@ -6,8 +6,15 @@
 	type Props = {
 		sectionId?: string;
 		spaced?: boolean;
-		today: { provider: string; model: string; requests: number; tokens: number; cost: number }[];
+		today: {
+			provider: string;
+			model: string;
+			requests: number;
+			tokens: number;
+			cost: number | null;
+		}[];
 		monthlyCost: number;
+		hasUnknownCost: boolean;
 		monthlyCostLimit: number;
 		resetsAt: Date;
 	};
@@ -17,6 +24,7 @@
 		spaced = true,
 		today,
 		monthlyCost,
+		hasUnknownCost,
 		monthlyCostLimit,
 		resetsAt
 	}: Props = $props();
@@ -52,6 +60,9 @@
 				aria-label={m.usage_title()}
 			></progress>
 		{/if}
+		{#if hasUnknownCost}
+			<p class="mt-2.5 text-xs text-muted">{m.usage_cost_unknown()}</p>
+		{/if}
 	</div>
 
 	<div class="mt-4">
@@ -65,7 +76,7 @@
 							model: `${row.provider}, ${row.model}`,
 							requests: numberFormat.format(row.requests),
 							tokens: numberFormat.format(row.tokens),
-							cost: costFormat.format(row.cost)
+							cost: row.cost === null ? m.usage_row_unknown() : `$${costFormat.format(row.cost)}`
 						})}
 					</li>
 				{/each}

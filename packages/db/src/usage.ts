@@ -1,4 +1,5 @@
 import {
+	GEMINI,
 	isFreeModel,
 	isPaidOpenRouterModel,
 	OPENROUTER,
@@ -97,14 +98,15 @@ export function listUsageToday(db: Database, now = new Date()) {
 		.from(aiUsage)
 		.where(eq(aiUsage.day, getDay(now)))
 		.orderBy(desc(aiUsage.requests))
-		.all();
+		.all()
+		.map((row) => ({ ...row, cost: isCostUnknown(row) ? null : row.cost }));
 }
 
 export function getMonthlyCost(db: Pick<Database, 'select'>, now = new Date()) {
 	const row = db
 		.select({ cost: sql<number>`coalesce(sum(${aiUsage.cost}), 0)` })
 		.from(aiUsage)
-		.where(like(aiUsage.day, `${getDay(now).slice(0, 7)}-%`))
+		.where(isInMonth(now))
 		.get();
 	return row ? row.cost : 0;
 }
@@ -155,6 +157,24 @@ function matches({ provider, model, day }: { provider: string; model: string; da
 
 function keepRecent(times: number[], now: Date) {
 	return times.filter((time) => time > now.getTime() - MINUTE_MS);
+}
+
+export function hasUnknownCost(db: Database, now = new Date()) {
+	return db
+		.select({ provider: aiUsage.provider, cost: aiUsage.cost })
+		.from(aiUsage)
+		.where(isInMonth(now))
+		.all()
+		.some(isCostUnknown);
+}
+
+// Gemini's prices are in the code and OpenRouter sends the cost, but other providers may not
+function isCostUnknown({ provider, cost }: { provider: string; cost: number }) {
+	return cost === 0 && provider !== GEMINI && provider !== OPENROUTER;
+}
+
+function isInMonth(date: Date) {
+	return like(aiUsage.day, `${getDay(date).slice(0, 7)}-%`);
 }
 
 // UTC, because OpenRouter's daily count also resets at midnight UTC
