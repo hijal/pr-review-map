@@ -45,6 +45,20 @@ describe('formatFindingComment', () => {
 		expect(formatFindingComment(withFix)).toContain('```suggestion\npath.join(dir, safeName)\n```');
 	});
 
+	it.each([
+		['the fix replaces more than one line', { evidence: 'a();\nb();', before: 'a();\nb();' }],
+		['the evidence has more than one line', { evidence: 'a();\nb();', before: 'a();' }],
+		['the fix is about other code', { evidence: 'a();', before: 'b();' }]
+	])('uses a plain code block when %s', (_, { evidence, before }) => {
+		const comment = formatFindingComment({
+			...withFix,
+			evidence,
+			fix: { before, after: 'c();', note: '' }
+		});
+		expect(comment).toContain('```\nc();\n```');
+		expect(comment).not.toContain('```suggestion');
+	});
+
 	it('uses a plain code block when a fix has no line', () => {
 		const comment = formatFindingComment({ ...withFix, line: null });
 		expect(comment).toContain('```\npath.join(dir, safeName)\n```');
