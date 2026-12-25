@@ -12,6 +12,7 @@
 	import type { PageProps } from './$types';
 	import Icon from '#lib/components/Icon.svelte';
 	import AiProvider from '#lib/components/settings/AiProvider.svelte';
+	import { getActiveProvider } from '@pr-review-map/core';
 
 	const LANGUAGES = [
 		{ value: 'en', label: 'English' },
@@ -21,6 +22,7 @@
 	let { data }: PageProps = $props();
 
 	const settings = $state(untrack(() => structuredClone(data.settings)));
+	let ai = $state(untrack(() => getActiveProvider(settings) ?? null));
 	let saving = $state(false);
 	let saved = $state(false);
 	let problem = $state('');
@@ -40,7 +42,11 @@
 			const response = await fetch('/api/settings', {
 				method: 'PUT',
 				headers: { 'content-type': 'application/json' },
-				body: JSON.stringify(settings)
+				body: JSON.stringify({
+					...settings,
+					providers: ai ? [ai] : [],
+					activeProvider: ai ? ai.provider : null
+				})
 			});
 			if (response.ok) {
 				saved = true;
@@ -125,7 +131,7 @@
 			<AiProvider
 				sectionId="ai-provider"
 				spaced={false}
-				bind:ai={settings.ai}
+				bind:ai
 				bind:monthlyCostLimit={settings.monthlyCostLimit}
 				testRequests={data.testRequests}
 			/>

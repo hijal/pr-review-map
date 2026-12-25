@@ -8,7 +8,7 @@ import {
 	TooLargeToCompareError,
 	UnreachableError
 } from '@pr-review-map/collect';
-import { NewReview, type NewReviewFailure } from '@pr-review-map/core';
+import { getActiveProvider, NewReview, type NewReviewFailure } from '@pr-review-map/core';
 import { addReview, findSameReview, getSettings } from '@pr-review-map/db';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { getDatabase } from '#lib/server/database.ts';
@@ -33,7 +33,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	}
 
 	const db = getDatabase();
-	const { ai } = getSettings(db);
+	const ai = getActiveProvider(getSettings(db));
 	if (!ai) {
 		return fail({ reason: 'ai-not-set-up' }, HTTP_STATUS.CONFLICT);
 	}

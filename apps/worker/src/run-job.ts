@@ -62,10 +62,11 @@ export async function review(db: Database, job: Job, tempRoot: string): Promise<
 	}
 
 	const settings = getSettings(db);
-	if (provider === null || model === null || settings.ai?.provider !== provider) {
+	const setup = settings.providers.find((item) => item.provider === provider);
+	if (!setup || model === null) {
 		return { problem: 'ai-not-set-up', status: 'failed' };
 	}
-	const ai = { ...settings.ai, model };
+	const ai = { ...setup, model };
 	const reviewer = {
 		model: createModel(
 			ai,
