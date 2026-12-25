@@ -294,6 +294,8 @@
 	"home_headline": "See the whole pull request, not just the diff.",
 	"home_subtitle": "Paste a GitHub PR link to map how files connect, follow a guided tour, and inspect evidence-backed findings before you merge.",
 	"open_pr_github": "Open PR on GitHub",
+	"dropped_title": "Filtered out: {count}",
+	"dropped_help": "Checked and ruled out before this review was saved.",
 	"copy_finding": "Copy comment",
 	"copy_finding_name": "Copy comment for {title}",
 	"copied_short": "Copied.",

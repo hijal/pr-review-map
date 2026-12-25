@@ -16,13 +16,15 @@
 		pr: ReviewResult['pr'];
 		files: ReviewResult['files'];
 		findings: ReviewResult['findings'];
+		dropped: ReviewResult['dropped'];
 		code: ReviewCode;
 		dismissed: string[];
 		onselectfile: (path: string) => void;
 		ondismiss?: (id: string, dismissed: boolean) => void;
 	};
 
-	let { reviewId, pr, files, findings, code, dismissed, onselectfile, ondismiss }: Props = $props();
+	let { reviewId, pr, files, findings, dropped, code, dismissed, onselectfile, ondismiss }: Props =
+		$props();
 
 	const severity = $derived(getChoice('severity', RISKS));
 	const type = $derived(getChoice('type', FINDING_TYPES));
@@ -128,5 +130,41 @@
 				</ul>
 			</details>
 		{/if}
+	{/if}
+
+	{#if dropped.length > 0}
+		<details class="group mt-6 overflow-hidden rounded-md border border-line bg-surface">
+			<summary
+				class="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 bg-subtle/50 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle motion-reduce:transition-none [&::-webkit-details-marker]:hidden"
+			>
+				<span class="flex items-center gap-2">
+					<svg
+						viewBox="0 0 16 16"
+						aria-hidden="true"
+						class="size-4 shrink-0 fill-current text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none"
+					>
+						<path
+							d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"
+						/>
+					</svg>
+					<span>{m.dropped_title({ count: dropped.length })}</span>
+				</span>
+			</summary>
+			<div class="animate-reveal border-t border-line-subtle">
+				<p class="border-b border-line-subtle bg-subtle/30 px-4 py-2 text-xs text-muted">
+					{m.dropped_help()}
+				</p>
+				<ul class="divide-y divide-line-subtle">
+					{#each dropped as item, index (index)}
+						<li class="px-4 py-3 wrap-anywhere">
+							<p class="text-sm font-medium text-ink">{item.title}</p>
+							{#if item.reason}
+								<p class="mt-1 text-xs leading-relaxed text-muted">{item.reason}</p>
+							{/if}
+						</li>
+					{/each}
+				</ul>
+			</div>
+		</details>
 	{/if}
 </Panel>

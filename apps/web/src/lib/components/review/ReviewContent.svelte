@@ -84,6 +84,7 @@
 	pr={review.pr}
 	files={review.files}
 	findings={review.findings}
+	dropped={review.dropped}
 	{code}
 	dismissed={progress.dismissed}
 	onselectfile={showFile}
