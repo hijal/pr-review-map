@@ -10,7 +10,7 @@ const SECRET_FILES = [
 ];
 
 const PRIVATE_KEY =
-	/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)/g;
+	/-----BEGIN [A-Z ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END [A-Z ]*PRIVATE KEY(?: BLOCK)?-----|$)/g;
 
 const KNOWN_TOKENS = [
 	/\bgh[pousr]_\w{30,}/g,
@@ -22,17 +22,18 @@ const KNOWN_TOKENS = [
 	/\bsk-[\w-]{20,}/g,
 	/\b[rs]k_(?:live|test)_\w{16,}/g,
 	/\bxox[abeoprs]-[\w-]{10,}/g,
+	/\bhttps:\/\/hooks\.slack\.com\/services\/[\w/-]{20,}/g,
 	// The dots are optional, because looking for them makes a long text without any very slow
 	/\beyJ[\w-]{10,}(?:\.[\w-]*){0,2}/g
 ];
 
-const URL_PASSWORD = /(:\/\/[^\s:/@]{1,200}:)[^\s/@]{1,200}(?=@)/g;
+const URL_PASSWORD = /(:\/\/[^\s:/@]{0,200}:)[^\s/@]{1,200}(?=@)/g;
 const AUTH_HEADER = /\b(bearer|basic)(\s+)[\w.~+/=-]{16,}/gi;
 
 const SECRET_NAME =
 	'[\\w.-]{0,60}(?:password|passwd|pwd|secret|token|api[_-]?key|private[_-]?key|access[_-]?key|credentials?)[\\w.-]{0,60}';
 const QUOTED_VALUE = new RegExp(
-	`(\\b${SECRET_NAME}["'\`]?\\s{0,10}(?::=|=>|[:=])\\s{0,10})(["'\`])(?!\\$\\{)[^"'\`\\n]{4,}\\2`,
+	`(\\b${SECRET_NAME}["'\`]?\\s{0,10}(?::=|=>|[:=])\\s{0,10})(["'\`])(?!\\$\\{)(?:\\\\.|(?!\\2)[^\\\\\\n]){4,}\\\\?\\2`,
 	'gi'
 );
 // Without quotes it is only a value when it has a digit, otherwise it is likely a type or a variable

@@ -24,6 +24,11 @@ describe('hideSecrets', () => {
 		['+DB_PASSWORD=s3cretValue', '+DB_PASSWORD=[hidden]'],
 		['  client_secret: a1b2c3d4e5', '  client_secret: [hidden]'],
 		['postgres://app:hunter2@db/main', 'postgres://app:[hidden]@db/main'],
+		['redis://:hunter2@cache:6379', 'redis://:[hidden]@cache:6379'],
+		[`password = "it's-hunter2"`, 'password = "[hidden]"'],
+		[String.raw`password = "ab\"hunter2"`, 'password = "[hidden]"'],
+		[String.raw`password = 'hunter2\'`, "password = '[hidden]'"],
+		[`https://hooks.slack.com/services/${'a1/'.repeat(10)}`, '[hidden]'],
 		[`Authorization: Bearer ${'a1'.repeat(10)}`, 'Authorization: Bearer [hidden]'],
 		[`see ghp_${'a1'.repeat(18)} here`, 'see [hidden] here'],
 		[`jwt eyJ${'a1'.repeat(8)}.eyJ${'b2'.repeat(8)}.c3-d4 end`, 'jwt [hidden] end']
@@ -36,19 +41,23 @@ describe('hideSecrets', () => {
 		'password: string;',
 		'if (token === undefined) {',
 		'const maxTokens = 4000;',
-		'const secret = `${prefix}-name`;'
+		'const secret = `${prefix}-name`;',
+		`const token = "a" + 'b' + "c";`
 	])('leaves %s alone', (text) => {
 		expect(hideSecrets(text)).toBe(text);
 	});
 
-	it('hides a private key without changing the line numbers', () => {
-		const key = '-----BEGIN RSA PRIVATE KEY-----\nabc\ndef\n-----END RSA PRIVATE KEY-----';
-		expect(hideSecrets(`before\n${key}\nafter`).split('\n')).toEqual([
-			'before',
-			...Array<string>(4).fill('[hidden]'),
-			'after'
-		]);
-	});
+	it.each(['RSA PRIVATE KEY', 'PGP PRIVATE KEY BLOCK'])(
+		'hides a %s and keeps its lines',
+		(name) => {
+			const key = `-----BEGIN ${name}-----\nabc\ndef\n-----END ${name}-----`;
+			expect(hideSecrets(`before\n${key}\nafter`).split('\n')).toEqual([
+				'before',
+				...Array<string>(4).fill('[hidden]'),
+				'after'
+			]);
+		}
+	);
 
 	it('keeps empty lines after a value', () => {
 		expect(hideSecrets('API_KEY=abc12345\n\nnext')).toBe('API_KEY=[hidden]\n\nnext');
