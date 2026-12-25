@@ -4,7 +4,7 @@ Paste a GitHub pull request link and get an interactive review: a verdict, a map
 
 ![PR Review Map demo: home, verdict, interactive map, tour, verified findings, file checklist, and dark theme](docs/demo.gif)
 
-- **Verdict first.** See how many lines need close reading, skimming, or low-risk review — computed in code, not guessed by the model.
+- **Verdict first.** See how many lines need close reading, skimming, or low-risk review, computed in code rather than guessed by the model.
 - **Interactive map & tour.** Explore layers, connections, and a step-by-step guided tour, with smooth jumps to the file checklist.
 - **Verified findings.** Every finding quotes the code; a second AI call tries to disprove it, and filtered-out findings stay inspectable. Copy individual comments (with GitHub suggestion blocks), jump straight to the line on GitHub, or export/import `review.json`.
 - **Your choice of AI.** Works with Gemini, OpenRouter free models, or any OpenAI-compatible provider.
@@ -40,11 +40,11 @@ flowchart LR
 
 The web app queues jobs in SQLite and a separate worker runs the review in five steps, caching finished work so retries never pay twice:
 
-1. **Collect** — fetch the merge base and head commits into a temporary bare repo and redact secrets.
-2. **Find callers** — search unchanged code for changed symbol names at zero AI cost.
-3. **Analyze** — review files in related groups, then run an overview pass.
-4. **Verify** — drop unquoted findings in code, then run a fresh-context AI verifier to disprove the rest.
-5. **Draw** — build the map, guided tour, and final headline from confirmed findings.
+1. **Collect:** fetch the merge base and head commits into a temporary bare repo and redact secrets.
+2. **Find callers:** search unchanged code for changed symbol names at zero AI cost.
+3. **Analyze:** review files in related groups, then run an overview pass.
+4. **Verify:** drop unquoted findings in code, then run a fresh-context AI verifier to disprove the rest.
+5. **Draw:** build the map, guided tour, and final headline from confirmed findings.
 
 Architecture trade-offs are documented in [DECISIONS.md](DECISIONS.md).
 
@@ -52,10 +52,10 @@ Architecture trade-offs are documented in [DECISIONS.md](DECISIONS.md).
 
 Pull request content is treated as untrusted data:
 
-- **No PR code is executed** — commits are read from a bare temp repo with git hooks, submodules, and LFS disabled.
-- **Scoped AI access** — the model can only read head-commit files through a path-checked, secret-redacting reader (no shell, internet, or GitHub write access).
-- **Redaction before storage** — likely secrets are replaced with `[hidden]` before saving or sending to an AI.
-- **Locked-down UI & host** — strict CSP, plain-text rendering, `127.0.0.1`-only listener with host-header checks, and keys kept strictly in `.env`.
+- **No PR code is executed:** commits are read from a bare temp repo with git hooks, submodules, and LFS disabled.
+- **Scoped AI access:** the model can only read head-commit files through a path-checked, secret-redacting reader (no shell, internet, or GitHub write access).
+- **Redaction before storage:** likely secrets are replaced with `[hidden]` before saving or sending to an AI.
+- **Locked-down UI & host:** strict CSP, plain-text rendering, `127.0.0.1`-only listener with host-header checks, and keys kept strictly in `.env`.
 
 ## Commands
 
