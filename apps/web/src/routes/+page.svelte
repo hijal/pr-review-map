@@ -6,6 +6,7 @@
 	import type { PageProps } from './$types';
 	import { resolve } from '$app/paths';
 	import favicon from '#lib/assets/favicon.svg';
+	import Icon from '#lib/components/Icon.svelte';
 
 	let { data }: PageProps = $props();
 
@@ -96,11 +97,7 @@
 				<li
 					class="inline-flex items-center gap-1.5 rounded-full border border-attention-line bg-attention-bg/70 px-2.5 py-1 text-xs font-medium text-attention"
 				>
-					<svg viewBox="0 0 16 16" fill="currentColor" class="size-3.5">
-						<path
-							d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"
-						/>
-					</svg>
+					<Icon name="alert" class="size-3.5" />
 					{m.findings_title()}
 				</li>
 				<li
@@ -119,16 +116,7 @@
 				<div
 					class="mt-5 flex items-start gap-2.5 rounded-md border border-attention-line bg-attention-bg px-4 py-3 text-sm text-ink"
 				>
-					<svg
-						aria-hidden="true"
-						viewBox="0 0 16 16"
-						fill="currentColor"
-						class="mt-0.5 size-4 shrink-0 text-attention"
-					>
-						<path
-							d="M6.457 1.047c.659-1.234 2.427-1.234 3.086 0l6.082 11.378A1.75 1.75 0 0 1 14.082 15H1.918a1.75 1.75 0 0 1-1.543-2.575Zm1.763.707a.25.25 0 0 0-.44 0L1.698 13.132a.25.25 0 0 0 .22.368h12.164a.25.25 0 0 0 .22-.368Zm.53 3.996v2.5a.75.75 0 0 1-1.5 0v-2.5a.75.75 0 0 1 1.5 0ZM9 11a1 1 0 1 1-2 0 1 1 0 0 1 2 0Z"
-						/>
-					</svg>
+					<Icon name="alert" class="mt-0.5 size-4 shrink-0 text-attention" />
 					<p class="min-w-0">
 						{m.start_no_ai()}
 						<a href={resolve('/settings')} class="font-semibold text-link underline">
@@ -390,11 +378,7 @@
 						<span
 							class="inline-flex items-center gap-1.5 rounded-full border border-success-line bg-success-bg px-2.5 py-1 text-xs font-semibold text-success"
 						>
-							<svg viewBox="0 0 16 16" fill="currentColor" class="size-3.5">
-								<path
-									d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"
-								/>
-							</svg>
+							<Icon name="check" class="size-3.5" />
 							{m.decision_approve()}
 						</span>
 						<span class="font-mono text-[11px] text-muted">12 · +184 -42</span>
@@ -440,17 +424,7 @@
 					aria-label={paused ? m.tour_play() : m.tour_pause()}
 					onclick={() => (paused = !paused)}
 				>
-					<svg viewBox="0 0 16 16" aria-hidden="true" class="size-3.5 fill-current">
-						{#if paused}
-							<path
-								d="M4.018 14 14.41 8.196a.75.75 0 0 0 0-1.31L4.018 1.08A.75.75 0 0 0 3 1.736v11.61a.75.75 0 0 0 1.018.654Z"
-							/>
-						{:else}
-							<path
-								d="M4.5 2.5A1.5 1.5 0 0 1 6 4v8a1.5 1.5 0 0 1-3 0V4a1.5 1.5 0 0 1 1.5-1.5Zm7 0A1.5 1.5 0 0 1 13 4v8a1.5 1.5 0 0 1-3 0V4a1.5 1.5 0 0 1 1.5-1.5Z"
-							/>
-						{/if}
-					</svg>
+					<Icon name={paused ? 'play' : 'pause'} class="size-3.5" />
 				</button>
 			</div>
 		</div>
@@ -475,22 +449,14 @@
 				href={resolve('/import')}
 				class="inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted transition-colors duration-150 hover:bg-control-hover hover:text-ink motion-reduce:transition-none"
 			>
-				<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" class="size-4">
-					<path
-						d="M2.75 14A1.75 1.75 0 0 1 1 12.25v-2.5a.75.75 0 0 1 1.5 0v2.5c0 .138.112.25.25.25h10.5a.25.25 0 0 0 .25-.25v-2.5a.75.75 0 0 1 1.5 0v2.5A1.75 1.75 0 0 1 13.25 14ZM11.78 4.72a.749.749 0 1 1-1.06 1.06L8.75 3.811V9.5a.75.75 0 0 1-1.5 0V3.811L5.28 5.78a.749.749 0 1 1-1.06-1.06l3.25-3.25a.749.749 0 0 1 1.06 0l3.25 3.25Z"
-					/>
-				</svg>
+				<Icon name="upload" class="size-4" />
 				{m.nav_import()}
 			</a>
 			<a
 				href={resolve('/settings')}
 				class="inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 text-sm font-medium text-muted transition-colors duration-150 hover:bg-control-hover hover:text-ink motion-reduce:transition-none"
 			>
-				<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" class="size-4">
-					<path
-						d="M8 0a8.2 8.2 0 0 1 .701.031C9.444.095 9.99.645 10.16 1.29l.288 1.107c.018.066.079.158.212.224.231.114.454.243.668.386.123.082.233.09.299.071l1.103-.303c.644-.176 1.392.021 1.82.63.27.385.506.792.704 1.218.315.675.111 1.422-.364 1.891l-.814.806c-.049.048-.098.147-.088.294.016.257.016.515 0 .772-.01.147.04.246.088.294l.814.806c.475.469.679 1.216.364 1.891a7.977 7.977 0 0 1-.704 1.217c-.428.61-1.176.807-1.82.63l-1.102-.302c-.067-.019-.177-.011-.3.071a5.909 5.909 0 0 1-.668.386c-.133.066-.194.158-.211.224l-.29 1.106c-.168.646-.715 1.196-1.458 1.26a8.006 8.006 0 0 1-1.402 0c-.743-.064-1.289-.614-1.458-1.26l-.289-1.106c-.018-.066-.079-.158-.212-.224a5.738 5.738 0 0 1-.668-.386c-.123-.082-.233-.09-.299-.071l-1.103.303c-.644.176-1.392-.021-1.82-.63a8.12 8.12 0 0 1-.704-1.218c-.315-.675-.111-1.422.363-1.891l.815-.806c.05-.048.098-.147.088-.294a6.214 6.214 0 0 1 0-.772c.01-.147-.038-.246-.088-.294l-.815-.806C.635 6.045.431 5.298.746 4.623a7.92 7.92 0 0 1 .704-1.217c.428-.61 1.176-.807 1.82-.63l1.102.302c.067.019.177.011.3-.071.214-.143.437-.272.668-.386.133-.066.194-.158.211-.224l.29-1.106C6.009.645 6.556.095 7.299.03 7.53.01 7.764 0 8 0Zm-.571 1.525c-.036.003-.108.036-.137.146l-.289 1.105c-.147.561-.549.967-.998 1.189-.173.086-.34.183-.5.29-.417.278-.97.423-1.529.27l-1.103-.303c-.109-.03-.175.016-.195.045-.22.312-.412.644-.573.99-.014.031-.021.11.059.19l.815.806c.411.406.562.957.53 1.456a4.709 4.709 0 0 0 0 .582c.032.499-.119 1.05-.53 1.456l-.815.806c-.081.08-.073.159-.059.19.162.346.353.677.573.989.02.03.085.076.195.046l1.102-.303c.56-.153 1.113-.008 1.53.27.161.107.328.204.501.29.447.222.85.629.997 1.189l.289 1.105c.029.109.101.143.137.146a6.6 6.6 0 0 0 1.142 0c.036-.003.108-.036.137-.146l.289-1.105c.147-.561.549-.967.998-1.189.173-.086.34-.183.5-.29.417-.278.97-.423 1.529-.27l1.103.303c.109.029.175-.016.195-.045.22-.313.411-.644.573-.99.014-.031.021-.11-.059-.19l-.815-.806c-.411-.406-.562-.957-.53-1.456a4.709 4.709 0 0 0 0-.582c-.032-.499.119-1.05.53-1.456l.815-.806c.081-.08.073-.159.059-.19a6.464 6.464 0 0 0-.573-.989c-.02-.03-.085-.076-.195-.046l-1.102.303c-.56.153-1.113.008-1.53-.27a4.44 4.44 0 0 0-.501-.29c-.447-.222-.85-.629-.997-1.189l-.289-1.105c-.029-.11-.101-.143-.137-.146a6.6 6.6 0 0 0-1.142 0ZM11 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM9.5 8a1.5 1.5 0 1 0-3.001.001A1.5 1.5 0 0 0 9.5 8Z"
-					/>
-				</svg>
+				<Icon name="gear" class="size-4" />
 				{m.nav_settings()}
 			</a>
 		</div>
@@ -515,11 +481,7 @@
 				class="inline-flex min-h-11 items-center gap-1 rounded-md px-2 text-sm font-medium text-link transition-colors duration-150 hover:bg-link-bg/40 hover:underline motion-reduce:transition-none"
 			>
 				{m.all_reviews()}
-				<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" class="size-3.5">
-					<path
-						d="M8.22 2.97a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l2.97-2.97H3.75a.75.75 0 0 1 0-1.5h7.44L8.22 4.03a.75.75 0 0 1 0-1.06Z"
-					/>
-				</svg>
+				<Icon name="arrow-right" class="size-3.5" />
 			</a>
 		{/if}
 	</div>
@@ -533,11 +495,7 @@
 			<div
 				class="mb-3 flex size-10 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-2xs"
 			>
-				<svg aria-hidden="true" viewBox="0 0 16 16" fill="currentColor" class="size-4">
-					<path
-						d="M1.5 3.25a2.25 2.25 0 1 1 3 2.122v5.256a2.251 2.251 0 1 1-1.5 0V5.372A2.25 2.25 0 0 1 1.5 3.25Zm5.677-.177L9.573.677A.25.25 0 0 1 10 .854V2.5h1A2.5 2.5 0 0 1 13.5 5v5.628a2.251 2.251 0 1 1-1.5 0V5a1 1 0 0 0-1-1h-1v1.646a.25.25 0 0 1-.427.177L7.177 3.427a.25.25 0 0 1 0-.354ZM3.75 2.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm0 9.5a.75.75 0 1 0 0 1.5.75.75 0 0 0 0-1.5Zm8.25.75a.75.75 0 1 0 1.5 0 .75.75 0 0 0-1.5 0Z"
-					/>
-				</svg>
+				<Icon name="pull-request" class="size-4" />
 			</div>
 			<p class="max-w-md text-sm text-muted">{m.no_reviews()}</p>
 		</div>

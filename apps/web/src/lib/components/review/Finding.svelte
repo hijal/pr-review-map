@@ -6,6 +6,7 @@
 	import { formatFindingComment, formatLocation } from '#lib/findings-comment.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { severityLabels, typeLabels } from '#lib/review-labels.ts';
+	import Icon from '#lib/components/Icon.svelte';
 
 	type Props = {
 		finding: ReviewResult['findings'][number];
@@ -99,16 +100,7 @@
 					class="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-line bg-control px-3.5 text-sm font-medium text-ink shadow-2xs transition-[background-color,border-color,color,transform] duration-150 hover:border-line-strong hover:bg-control-hover active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100"
 				>
 					<span>{m.open_file_github()}</span>
-					<svg
-						aria-hidden="true"
-						viewBox="0 0 16 16"
-						fill="currentColor"
-						class="size-3.5 text-muted"
-					>
-						<path
-							d="M3.75 2h3.5a.75.75 0 0 1 0 1.5h-3.5a.25.25 0 0 0-.25.25v8.5c0 .138.112.25.25.25h8.5a.25.25 0 0 0 .25-.25v-3.5a.75.75 0 0 1 1.5 0v3.5A1.75 1.75 0 0 1 12.25 14h-8.5A1.75 1.75 0 0 1 2 12.25v-8.5C2 2.784 2.784 2 3.75 2Zm6.854-1h4.146a.25.25 0 0 1 .25.25v4.146a.25.25 0 0 1-.427.177L13.03 4.03 9.28 7.78a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042l3.75-3.75-1.543-1.543A2.25 2.25 0 0 1 10.604 1Z"
-						/>
-					</svg>
+					<Icon name="external-link" class="size-3.5 text-muted" />
 				</a>
 			{/if}
 			{#if ondismiss}

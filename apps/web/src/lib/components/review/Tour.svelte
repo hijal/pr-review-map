@@ -8,6 +8,7 @@
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { getTourStep, setReviewParams } from '#lib/url-params.ts';
+	import Icon from '#lib/components/Icon.svelte';
 
 	const SPEEDS = ['0.75', '1', '1.25', '1.5', '2'];
 
@@ -156,18 +157,10 @@
 			<div class="flex flex-wrap items-center gap-2">
 				<Button variant={playing ? 'default' : 'primary'} onclick={playing ? pause : play}>
 					{#if playing}
-						<svg viewBox="0 0 16 16" aria-hidden="true" class="size-3.5 fill-current">
-							<path
-								d="M4.5 2.5A1.5 1.5 0 0 1 6 4v8a1.5 1.5 0 0 1-3 0V4a1.5 1.5 0 0 1 1.5-1.5Zm7 0A1.5 1.5 0 0 1 13 4v8a1.5 1.5 0 0 1-3 0V4a1.5 1.5 0 0 1 1.5-1.5Z"
-							/>
-						</svg>
+						<Icon name="pause" class="size-3.5" />
 						{m.tour_pause()}
 					{:else}
-						<svg viewBox="0 0 16 16" aria-hidden="true" class="size-3.5 fill-current">
-							<path
-								d="M4.018 14 14.41 8.196a.75.75 0 0 0 0-1.31L4.018 1.08A.75.75 0 0 0 3 1.736v11.61a.75.75 0 0 0 1.018.654Z"
-							/>
-						</svg>
+						<Icon name="play" class="size-3.5" />
 						{m.tour_play()}
 					{/if}
 				</Button>
@@ -181,11 +174,7 @@
 				</Button>
 				<Button onclick={() => goTo(index + 1)} disabled={index === tour.length - 1}>
 					{m.tour_next()}
-					<svg viewBox="0 0 16 16" aria-hidden="true" class="size-3.5 fill-current">
-						<path
-							d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"
-						/>
-					</svg>
+					<Icon name="chevron-right" class="size-3.5" />
 				</Button>
 			</div>
 

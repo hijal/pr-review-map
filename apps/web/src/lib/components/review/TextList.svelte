@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import Icon from '#lib/components/Icon.svelte';
 
 	type Props = { title: string; items: string[]; tone?: 'neutral' | 'checked' | 'advice' };
 
@@ -36,15 +37,7 @@
 			{#each items as item, index (index)}
 				<li class="flex items-start gap-2.5 px-4 py-3">
 					{#if tone === 'checked'}
-						<svg
-							viewBox="0 0 16 16"
-							aria-hidden="true"
-							class="mt-0.5 size-4 shrink-0 fill-current text-success"
-						>
-							<path
-								d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"
-							/>
-						</svg>
+						<Icon name="check" class="mt-0.5 size-4 shrink-0 text-success" />
 					{:else if tone === 'advice'}
 						<svg
 							viewBox="0 0 16 16"

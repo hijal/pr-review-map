@@ -3,6 +3,7 @@
 	import Panel from '#lib/components/Panel.svelte';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import Icon from '#lib/components/Icon.svelte';
 
 	type GapItem =
 		| { kind: 'file-note'; path: string; note: string }
@@ -84,15 +85,10 @@
 											class="flex min-h-11 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-subtle/60 motion-reduce:transition-none [&::-webkit-details-marker]:hidden"
 										>
 											<span class="flex min-w-0 flex-1 items-center gap-2 wrap-anywhere">
-												<svg
-													viewBox="0 0 16 16"
-													aria-hidden="true"
-													class="size-4 shrink-0 fill-current text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none"
-												>
-													<path
-														d="M6.22 3.22a.75.75 0 0 1 1.06 0l4.25 4.25a.75.75 0 0 1 0 1.06l-4.25 4.25a.751.751 0 0 1-1.042-.018.751.751 0 0 1-.018-1.042L9.94 8 6.22 4.28a.75.75 0 0 1 0-1.06Z"
-													/>
-												</svg>
+												<Icon
+													name="chevron-right"
+													class="size-4 shrink-0 text-muted transition-transform group-open:rotate-90 motion-reduce:transition-none"
+												/>
 												<span>{item.label}</span>
 											</span>
 											<span
