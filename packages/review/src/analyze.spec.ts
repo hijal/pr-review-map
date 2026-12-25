@@ -140,9 +140,10 @@ describe('analyzeChange', () => {
 		});
 	});
 
-	it('drops findings with a made-up quote or an unknown file', async () => {
+	it('drops findings with a made-up or empty quote or an unknown file', async () => {
 		const findings = [
 			{ ...finding, evidence: 'eval(input);' },
+			{ ...finding, evidence: ');' },
 			{ ...finding, path: 'src/other.ts' }
 		];
 		const { result } = analyze([
@@ -150,7 +151,7 @@ describe('analyzeChange', () => {
 			say(overviewAnswer),
 			say(mapAnswer)
 		]);
-		expect(await result).toMatchObject({ findings: [], dropped: [{}, {}] });
+		expect(await result).toMatchObject({ findings: [], dropped: [{}, {}, {}] });
 	});
 
 	it('lists a finding once when the last pass repeats it', async () => {

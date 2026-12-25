@@ -8,7 +8,8 @@ export function locateEvidence(
 	{ headText, baseText }: { headText: string; baseText: string }
 ): number | null | undefined {
 	const quoted = evidence.split('\n').map(normalize).filter(Boolean);
-	if (quoted.length === 0) {
+	// A lone bracket is in nearly every file, so it proves nothing
+	if (!quoted.some((part) => /[\p{L}\p{N}]/u.test(part))) {
 		return undefined;
 	}
 	const head = headText.split('\n').map(normalize);
