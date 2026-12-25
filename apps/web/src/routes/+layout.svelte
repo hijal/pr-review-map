@@ -6,6 +6,7 @@
 	import { page } from '$app/state';
 	import { m } from '#lib/paraglide/messages.js';
 	import ThemeToggle from '#lib/components/ThemeToggle.svelte';
+	import BackToTop from '#lib/components/BackToTop.svelte';
 
 	let { data, children }: LayoutProps = $props();
 
@@ -49,3 +50,5 @@
 <main class="mx-auto max-w-5xl px-4 py-8">
 	{@render children()}
 </main>
+
+<BackToTop />

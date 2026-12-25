@@ -5,6 +5,7 @@
 	"nav_home": "Home",
 	"nav_reviews": "Reviews",
 	"nav_import": "Import",
+	"back_to_top": "Back to top",
 	"recent_reviews": "Recent reviews",
 	"all_reviews": "All reviews",
 	"no_reviews": "No reviews yet. Import a review.json file to see it here.",
