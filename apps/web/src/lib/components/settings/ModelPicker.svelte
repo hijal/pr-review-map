@@ -70,7 +70,7 @@
 			</div>
 		{/if}
 	</div>
-	<div class="max-h-[min(24rem,40dvh)] overflow-y-auto">
+	<div class="h-[min(24rem,40dvh)] overflow-y-auto">
 		{#each groups as [maker, names] (maker)}
 			<fieldset>
 				<legend
