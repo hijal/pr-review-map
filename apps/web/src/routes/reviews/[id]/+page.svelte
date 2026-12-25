@@ -20,7 +20,7 @@
 
 <div class="border-b border-line pb-5">
 	<div class="flex flex-wrap items-start justify-between gap-4">
-		<div class="min-w-0 flex-1">
+		<div class="min-w-0 flex-1 basis-60">
 			<div class="flex flex-wrap items-center gap-1.5 font-mono text-sm wrap-anywhere text-muted">
 				{#if repoPath}
 					<a
@@ -69,7 +69,7 @@
 		</div>
 
 		{#if data.result || prPath}
-			<div class="flex shrink-0 flex-wrap items-center gap-2">
+			<div class="flex flex-wrap items-center gap-2">
 				{#if data.result}
 					<a
 						href={resolve('/api/reviews/[id]/export', { id: params.id })}
