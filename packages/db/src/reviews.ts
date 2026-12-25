@@ -205,7 +205,7 @@ export function updateReviewState(
 }
 
 function applyTicks(current: string[], changes: Record<string, boolean>) {
-	const kept = current.filter((item) => !(item in changes));
+	const kept = current.filter((item) => !Object.hasOwn(changes, item));
 	const added = Object.keys(changes).filter((item) => changes[item]);
 	return [...kept, ...added];
 }

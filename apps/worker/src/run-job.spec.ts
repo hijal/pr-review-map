@@ -7,11 +7,19 @@ import {
 	NoAccessError,
 	UnreachableError
 } from '@pr-review-map/collect';
-import { addReview, claimJob, getReview, openDatabase, type Database } from '@pr-review-map/db';
+import {
+	addReview,
+	claimJob,
+	deleteReview,
+	getReview,
+	openDatabase,
+	type Database
+} from '@pr-review-map/db';
 import { runMigrations } from '@pr-review-map/db/migrations';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { review, runJob } from './run-job.ts';
+import { reserveForJob, review, runJob } from './run-job.ts';
 import { ModelError } from '@pr-review-map/review';
+import { DEFAULT_SETTINGS } from '@pr-review-map/core';
 
 let dataDir: string;
 let db: Database;
@@ -116,4 +124,19 @@ it('says when the key is missing', async () => {
 	await runJob(db, job, () => review(db, job, dataDir));
 	expect(getReview(db, id)).toMatchObject({ status: 'failed', error: 'ai-not-set-up' });
 	vi.unstubAllEnvs();
+});
+
+it('sends no AI request for a review it no longer has', () => {
+	const job = claimJob(db, 'worker');
+	if (!job) {
+		throw new Error('Expected a job');
+	}
+	const reserve = () =>
+		reserveForJob(db, job, { provider: 'gemini', model: 'm' }, DEFAULT_SETTINGS);
+	expect(reserve()).toBeUndefined();
+
+	claimJob(db, 'other worker', new Date(Date.now() + 60_000));
+	expect(reserve).toThrow('taken over');
+	deleteReview(db, id);
+	expect(reserve).toThrow('deleted');
 });

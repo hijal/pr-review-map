@@ -121,7 +121,7 @@ export async function analyzeChange(options: AnalyzeOptions): Promise<ReviewResu
 	const listedGaps = listGaps(gaps);
 	const gapsText = escapeTags(JSON.stringify(listedGaps));
 	const checks: SavedAnswer<typeof VerifierAnswer>[] = [];
-	const batches = groupFindings(findings, prepared);
+	const batches = groupFindings(findings, { prepared, copies });
 	for (const batch of batches) {
 		onProgress({ step: 'verify', done: checks.length, total: batches.length });
 		const listed = escapeTags(JSON.stringify(batch.findings));
