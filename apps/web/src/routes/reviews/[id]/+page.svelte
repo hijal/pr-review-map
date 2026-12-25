@@ -128,7 +128,9 @@
 </div>
 
 {#if data.result}
-	<ReviewContent reviewId={params.id} review={data.result} code={data.code} state={data.state} />
+	{#key params.id}
+		<ReviewContent reviewId={params.id} review={data.result} code={data.code} state={data.state} />
+	{/key}
 {:else}
 	<ReviewProgress
 		reviewId={params.id}

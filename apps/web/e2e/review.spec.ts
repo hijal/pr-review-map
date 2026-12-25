@@ -1,5 +1,11 @@
 import path from 'node:path';
-import { EXAMPLE_FILE, expect, removeReview, test } from './fixtures.ts';
+import {
+	addReviewWithoutConnections,
+	EXAMPLE_FILE,
+	expect,
+	removeReview,
+	test
+} from './fixtures.ts';
 
 let reviewId: string;
 
@@ -72,4 +78,18 @@ test('a review can be found and deleted', async ({ page }) => {
 	const count = await deleteButtons.count();
 	await deleteButtons.first().click();
 	await expect(deleteButtons).toHaveCount(count - 1);
+});
+
+test('another finished review can be opened from a review', async ({ page }) => {
+	const id = addReviewWithoutConnections();
+	try {
+		await page.route('**/api/reviews', (route) => route.fulfill({ json: { id } }));
+		await page.getByRole('searchbox').fill('save-photo');
+		await page.getByRole('button', { name: 'Review again' }).click();
+		await expect(page).toHaveURL(new RegExp(id));
+		await expect(page.getByRole('heading', { name: 'Map' })).toBeVisible();
+		await expect(page.getByRole('searchbox')).toHaveValue('');
+	} finally {
+		removeReview(id);
+	}
 });
