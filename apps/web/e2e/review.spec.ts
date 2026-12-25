@@ -57,6 +57,14 @@ test('the map and tour work with a keyboard', async ({ page }) => {
 	await expect(page.getByRole('button', { name: 'Play' })).toBeVisible();
 });
 
+test('filtered out findings can be inspected', async ({ page }) => {
+	await page.getByText('Filtered out: 2').click();
+	await expect(page.getByText('Any driver can upload to any delivery')).toBeVisible();
+	await expect(
+		page.getByText('A file name with </script> can break the parcel page')
+	).toBeVisible();
+});
+
 test('a review can be found and deleted', async ({ page }) => {
 	await page.goto('/reviews?q=parcel');
 	page.on('dialog', (dialog) => dialog.accept());
