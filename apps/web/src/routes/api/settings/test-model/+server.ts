@@ -1,6 +1,12 @@
 import { AiSetup } from '@pr-review-map/core';
 import { addUsage, getSettings, reserveRequest, saveCanUseTools } from '@pr-review-map/db';
-import { createMeter, createModel, ModelError, testModel } from '@pr-review-map/review';
+import {
+	createMeter,
+	createModel,
+	ModelError,
+	readEnvironment,
+	testModel
+} from '@pr-review-map/review';
 import { getLocale } from '#lib/paraglide/runtime.js';
 import { getDatabase } from '#lib/server/database.ts';
 import { HTTP_STATUS } from '#lib/server/http-status.ts';
@@ -27,7 +33,7 @@ export const POST: RequestHandler = async ({ request }) => {
 	try {
 		const model = createModel(
 			ai,
-			process.env,
+			readEnvironment(),
 			createMeter(
 				() => reserveRequest(db, ai, settings),
 				(usage) => addUsage(db, ai, usage)

@@ -1,13 +1,24 @@
 import { HTTP_STATUS, type AiSetup } from '@pr-review-map/core';
 import { z } from 'zod';
-import type { Environment } from './create-model.ts';
+import type { Environment } from './environment.ts';
 import { sendJson } from './http.ts';
 
+// Null when the provider does not send its prices
+export type ListedModel = { name: string; isFree: boolean | null };
+
 export type ModelList =
-	{ ok: true; models: string[] } | { ok: false; reason: 'missing-key' | 'refused' | 'failed' };
+	{ ok: true; models: ListedModel[] } | { ok: false; reason: 'missing-key' | 'refused' | 'failed' };
+
+const price = z.string().optional().catch(undefined);
 
 const modelList = z.object({
-	data: z.array(z.object({ id: z.string(), supported_parameters: z.array(z.string()).nullish() }))
+	data: z.array(
+		z.object({
+			id: z.string(),
+			supported_parameters: z.array(z.string()).nullish(),
+			pricing: z.object({ prompt: price, completion: price }).nullish().catch(null)
+		})
+	)
 });
 
 const REFUSED: number[] = [
@@ -47,11 +58,18 @@ export async function listModels(
 		ok: true,
 		models: list.data.data
 			.filter(({ supported_parameters: supported }) => !supported || canReview(supported))
-			.map(({ id }) => id)
-			.sort()
+			.map(({ id, pricing }) => ({ name: id, isFree: isFree(pricing) }))
+			.sort((a, b) => a.name.localeCompare(b.name))
 	};
 }
 
 function canReview(supported: string[]) {
 	return supported.includes('tools') && supported.includes('structured_outputs');
+}
+
+function isFree(pricing?: { prompt?: string; completion?: string } | null) {
+	if (!pricing?.prompt || !pricing.completion) {
+		return null;
+	}
+	return Number(pricing.prompt) === 0 && Number(pricing.completion) === 0;
 }

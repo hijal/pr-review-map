@@ -115,6 +115,11 @@ test('the page says when the worker is not running', async ({ page }) => {
 	await expect(page.getByRole('alert')).toContainText("The worker isn't running");
 });
 
+const models = [
+	{ name: 'maker-a/one', isFree: false },
+	{ name: 'maker-b/two', isFree: true }
+];
+
 test('settings are saved and checked', async ({ page }) => {
 	await page.goto('/settings');
 	await page.getByRole('button', { name: 'Add a provider' }).click();
@@ -132,6 +137,18 @@ test('settings are saved and checked', async ({ page }) => {
 	await page.getByRole('button', { name: 'Test this model' }).click();
 	await expect(page.getByText("The test couldn't finish: No AI model is ready")).toBeVisible();
 
+	await page.route('**/api/settings/models', (route) =>
+		route.fulfill({ json: { ok: true, models } })
+	);
+	await page.getByRole('button', { name: 'Load models' }).click();
+	const list = page.getByRole('dialog', { name: 'Choose a model' });
+	await list.getByRole('button', { name: 'Free' }).click();
+	await expect(list.getByRole('radio')).toHaveCount(1);
+	await list.getByText('two', { exact: true }).click();
+	await checkPage(page);
+	await list.getByRole('button', { name: 'Use this model' }).click();
+	await expect(page.getByRole('button', { name: 'Model name' })).toContainText('maker-b/two');
+
 	await page.getByRole('button', { name: 'Remove this provider' }).click();
 	await page.getByRole('button', { name: 'Save settings' }).click();
 	await expect(page.getByText('Settings saved.')).toBeVisible();
@@ -139,12 +156,36 @@ test('settings are saved and checked', async ({ page }) => {
 	await expect(page.getByText('No provider yet')).toBeVisible();
 });
 
-test('a review needs a key', async ({ page }) => {
+test('the first review asks for a provider and a model', async ({ page }) => {
 	await page.goto('/');
 	await page.getByLabel('GitHub pull request link').fill('https://github.com/owner/repo/pull/1');
-	await page.getByRole('button', { name: 'Start review' }).click();
-	await expect(page.getByRole('alert')).toContainText('No AI model is ready.');
+	const start = page.getByRole('button', { name: 'Start review', exact: true });
+	await start.click();
+	const modal = page.getByRole('dialog', { name: 'Add your AI provider' });
 	await checkPage(page);
+	await modal.getByRole('button', { name: 'Cancel' }).click();
+	await expect(modal).toBeHidden();
+
+	await start.click();
+	await modal.getByLabel('Short name').fill('other');
+	await modal.getByLabel('Base URL').fill('https://ai.example/v1');
+	await modal.getByLabel('Key variable in .env').fill('OTHER_API_KEY');
+	await modal.getByRole('button', { name: 'Next' }).click();
+	await expect(modal.getByRole('alert')).toContainText("OTHER_API_KEY isn't in .env.");
+
+	await page.route('**/api/settings/models', (route) =>
+		route.fulfill({ json: { ok: true, models } })
+	);
+	await modal.getByRole('button', { name: 'Next' }).click();
+	const list = page.getByRole('dialog', { name: 'Choose a model' });
+	await list.getByLabel('Search 2 models').fill('two');
+	await expect(list.getByRole('radio')).toHaveCount(1);
+	await list.getByText('two', { exact: true }).click();
+	await expect(list.getByRole('radio', { name: 'maker-b/two' })).toBeChecked();
+	await checkPage(page);
+	await list.getByRole('button', { name: 'Save and start review' }).click();
+	await expect(list).toBeHidden();
+	await expect(page.getByRole('alert')).toContainText("OTHER_API_KEY isn't in .env.");
 });
 
 const countLoadedFonts = (page: Page) =>
@@ -178,7 +219,7 @@ test('a review says when the pull request has a newer commit', async ({ page }) 
 	await expect(page.getByText('This review is out of date')).toBeVisible();
 	await checkPage(page);
 	await page.getByRole('button', { name: 'Review the newest version' }).click();
-	await expect(page.getByRole('alert')).toContainText('No AI model is ready.');
+	await expect(page.getByRole('dialog', { name: 'Add your AI provider' })).toBeVisible();
 });
 
 for (const connection of ['live', 'dropped'] as const) {
@@ -223,6 +264,7 @@ test('a request that is not JSON is refused', async ({ request }) => {
 		await request.put('/api/settings', options),
 		await request.post('/api/settings/test-model', options),
 		await request.post('/api/settings/models', options),
+		await request.put('/api/settings/ai', options),
 		await request.patch('/api/reviews/nope/state', options)
 	]) {
 		expect(response.status()).toBe(400);

@@ -1,5 +1,5 @@
 import { AiSetup } from '@pr-review-map/core';
-import { listModels } from '@pr-review-map/review';
+import { listModels, readEnvironment } from '@pr-review-map/review';
 import { HTTP_STATUS } from '#lib/server/http-status.ts';
 import { readJson } from '#lib/server/read-json.ts';
 import type { RequestHandler } from './$types';
@@ -18,5 +18,5 @@ export const POST: RequestHandler = async ({ request }) => {
 			status: HTTP_STATUS.BAD_REQUEST
 		});
 	}
-	return Response.json(await listModels(input.data, process.env));
+	return Response.json(await listModels(input.data, readEnvironment()));
 };

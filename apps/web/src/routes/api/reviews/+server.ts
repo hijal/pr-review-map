@@ -14,7 +14,7 @@ import { getLocale } from '#lib/paraglide/runtime.js';
 import { getDatabase } from '#lib/server/database.ts';
 import { HTTP_STATUS } from '#lib/server/http-status.ts';
 import type { RequestHandler } from './$types';
-import { isAiReady } from '#lib/server/ai.ts';
+import { hasKey } from '#lib/server/ai.ts';
 import { OWNER_GUIDANCE_FILE, PROMPT_VERSION } from '@pr-review-map/review';
 import { readJson } from '#lib/server/read-json.ts';
 
@@ -33,10 +33,12 @@ export const POST: RequestHandler = async ({ request }) => {
 	}
 
 	const db = getDatabase();
-	const settings = getSettings(db);
-	const { ai } = settings;
-	if (!ai || !isAiReady(settings)) {
+	const { ai } = getSettings(db);
+	if (!ai) {
 		return fail({ reason: 'ai-not-set-up' }, HTTP_STATUS.CONFLICT);
+	}
+	if (!hasKey(ai)) {
+		return fail({ reason: 'missing-key', keyName: ai.keyName }, HTTP_STATUS.CONFLICT);
 	}
 
 	try {

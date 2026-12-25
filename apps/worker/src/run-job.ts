@@ -26,7 +26,13 @@ import {
 	type Job,
 	type JobOutcome
 } from '@pr-review-map/db';
-import { analyzeChange, createMeter, createModel, ModelError } from '@pr-review-map/review';
+import {
+	analyzeChange,
+	createMeter,
+	createModel,
+	ModelError,
+	readEnvironment
+} from '@pr-review-map/review';
 
 const RETRY_DELAY_MS = 10_000;
 const RECONNECT_MS = 60_000;
@@ -63,7 +69,7 @@ export async function review(db: Database, job: Job, tempRoot: string): Promise<
 	const reviewer = {
 		model: createModel(
 			ai,
-			process.env,
+			readEnvironment(),
 			createMeter(
 				() => reserveForJob(db, job, ai, settings),
 				(usage) => addUsage(db, ai, usage, { reviewId: id })

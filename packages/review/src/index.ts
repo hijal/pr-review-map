@@ -1,5 +1,6 @@
 export * from './analyze.ts';
 export * from './create-model.ts';
+export * from './environment.ts';
 export * from './meter.ts';
 export * from './model.ts';
 export * from './model-error.ts';

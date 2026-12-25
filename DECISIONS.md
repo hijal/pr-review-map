@@ -80,7 +80,7 @@ Each group of files is saved as soon as its review is done and deleted when the 
 
 ## Keys stay in .env
 
-The settings store only the name of a key's variable. That name must end in `_API_KEY`, so a typing mistake can't send the GitHub token to an AI provider.
+The settings store only the name of a key's variable. That name must end in `_API_KEY`, so a typing mistake can't send the GitHub token to an AI provider. The file is read again for each use, so a new key works without a restart.
 
 ## A second AI call checks the findings
 

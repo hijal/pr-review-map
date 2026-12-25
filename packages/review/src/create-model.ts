@@ -1,9 +1,8 @@
 import type { AiSetup } from '@pr-review-map/core';
+import type { Environment } from './environment.ts';
 import { ModelError } from './model-error.ts';
 import type { Meter, ReviewModel } from './model.ts';
 import { createOpenAiCompatibleModel } from './openai-compatible.ts';
-
-export type Environment = Record<string, string | undefined>;
 
 export function createModel(
 	{ provider, model, baseUrl, keyName }: AiSetup,

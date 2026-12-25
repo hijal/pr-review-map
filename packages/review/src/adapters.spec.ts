@@ -196,9 +196,22 @@ it('says when there is no connection', async () => {
 describe('listModels', () => {
 	it('leaves out models that are known to miss a feature', async () => {
 		const supported = ['tools', 'structured_outputs'];
-		const data = [{ id: 'b' }, { id: 'a', supported_parameters: supported }];
+		const free = { prompt: '0', completion: '0' };
+		const paid = { prompt: '0', completion: '0.01' };
+		const data = [
+			{ id: 'd', pricing: paid },
+			{ id: 'b', pricing: { input: 1 } },
+			{ id: 'a', supported_parameters: supported, pricing: free }
+		];
 		answerWith({ data: [...data, { id: 'c', supported_parameters: ['tools'] }] });
-		expect(await listModels(other, env)).toEqual({ ok: true, models: ['a', 'b'] });
+		expect(await listModels(other, env)).toEqual({
+			ok: true,
+			models: [
+				{ name: 'a', isFree: true },
+				{ name: 'b', isFree: null },
+				{ name: 'd', isFree: false }
+			]
+		});
 	});
 
 	it('does not ask without a key', async () => {

@@ -24,7 +24,7 @@ Open **http://127.0.0.1:5180** and click **"Open the example review"** to explor
 To run live reviews:
 
 1. Copy `.env.example` to `.env` and add your AI provider's key under a name that ends in `_API_KEY`.
-2. Open **Settings**, add the provider with its base URL and key variable, pick a model, and run **"Test this model"**.
+2. Start a review. The first time, the app asks for the provider's base URL, its key variable and a model. You can change or test the model in **Settings**.
 3. Public PRs need no GitHub login. Private repos use `GITHUB_TOKEN` or `gh auth login`, and are only sent to a provider you approved for private code in the settings.
 
 ## How it works

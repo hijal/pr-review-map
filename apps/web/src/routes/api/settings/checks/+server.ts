@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { findGitHubToken } from '@pr-review-map/collect';
 import { getSettings, isWorkerRunning } from '@pr-review-map/db';
 import type { AiSetup } from '@pr-review-map/core';
-import { listModels } from '@pr-review-map/review';
+import { listModels, readEnvironment } from '@pr-review-map/review';
 import { getDatabase } from '#lib/server/database.ts';
 import type { ConnectionChecks } from '#lib/settings-api.ts';
 import type { RequestHandler } from './$types';
@@ -30,6 +30,6 @@ async function hasGit() {
 }
 
 async function checkAi({ provider, baseUrl, keyName }: AiSetup) {
-	const list = await listModels({ baseUrl, keyName }, process.env);
+	const list = await listModels({ baseUrl, keyName }, readEnvironment());
 	return { provider, keyName, result: list.ok ? ('works' as const) : list.reason };
 }
