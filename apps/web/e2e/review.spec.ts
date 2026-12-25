@@ -2,6 +2,7 @@ import path from 'node:path';
 import {
 	addedReviews,
 	addReviewWithoutConnections,
+	checkPage,
 	EXAMPLE_FILE,
 	expect,
 	resetDatabase,
@@ -70,10 +71,18 @@ test('filtered out findings can be inspected', async ({ page }) => {
 
 test('a review can be found and deleted', async ({ page }) => {
 	await page.goto('/reviews?q=parcel');
-	page.on('dialog', (dialog) => dialog.accept());
 	const deleteButtons = page.getByRole('button', { name: 'Delete Example: add delivery photos' });
 	const count = await deleteButtons.count();
+	const modal = page.getByRole('dialog', { name: 'Delete this review?' });
+
 	await deleteButtons.first().click();
+	await expect(modal.getByRole('button', { name: 'Cancel' })).toBeFocused();
+	await checkPage(page);
+	await modal.getByRole('button', { name: 'Cancel' }).click();
+	await expect(deleteButtons).toHaveCount(count);
+
+	await deleteButtons.first().click();
+	await modal.getByRole('button', { name: 'Delete' }).click();
 	await expect(deleteButtons).toHaveCount(count - 1);
 });
 

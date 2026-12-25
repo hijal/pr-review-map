@@ -209,9 +209,9 @@ test('the title has room next to the buttons', async ({ page }) => {
 test('a failed delete is shown', async ({ page }) => {
 	addUnfinishedReview('failed', 'unexpected');
 	await page.route('**/api/reviews/*', (route) => route.abort());
-	page.on('dialog', (dialog) => dialog.accept());
 	await page.goto('/reviews');
 	await page.getByRole('button', { name: 'Delete Unfinished review' }).first().click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
 	await expect(page.getByRole('alert')).toContainText("The review couldn't be deleted.");
 });
 
